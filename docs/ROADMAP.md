@@ -49,7 +49,7 @@ Feature scope is a first draft — edit freely.
 
 ## M4 — Import (Default format first)
 
-- [ ] Get a Default format CSV header row + date/amount format from the owner (no real transactions) and write synthetic fixtures
+- [x] Get a Default format CSV header row + date/amount format from the owner (no real transactions) and write synthetic fixtures — see `src-tauri/core/tests/fixtures/default_csv/README.md`
 - [ ] Default format CSV importer (built-in preset) with preview before commit
 - [ ] Duplicate detection on import (date + amount + description hash; overlapping exports are expected)
 - [ ] Generic CSV import with column mapping, saved as reusable presets
