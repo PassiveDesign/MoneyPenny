@@ -10,7 +10,9 @@
 
 pub mod statement;
 pub mod generic;
+pub mod ofx;
 pub mod presets;
+pub mod qif;
 
 use std::collections::{HashMap, HashSet};
 
