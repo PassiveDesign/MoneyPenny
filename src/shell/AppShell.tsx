@@ -11,14 +11,15 @@ import { TransactionsPage } from "../pages/TransactionsPage";
 import { useIdleLock } from "../lib/useIdleLock";
 import { usePageShortcuts } from "../lib/usePageShortcuts";
 import { ALL_PAGES, pageById, PageId } from "./pages";
-import { Sidebar } from "./Sidebar";
+import { StatusBar } from "./StatusBar";
+import { TopBar } from "./TopBar";
 
 /** Lock the vault after this long without input. */
 export const IDLE_LOCK_MS = 15 * 60 * 1000;
 
 type Props = { version: string; minPasswordChars: number; onLock: () => void };
 
-/** Main window once the vault is unlocked: sidebar + current page. */
+/** Main window once the vault is unlocked: top bar, current page, status bar. */
 export function AppShell({ version, minPasswordChars, onLock }: Props) {
   const [current, setCurrent] = useState<PageId>("dashboard");
   // Account to pre-filter Transactions with when arriving from Import.
@@ -36,7 +37,7 @@ export function AppShell({ version, minPasswordChars, onLock }: Props) {
     setCurrent("transactions");
   }
 
-  // Ctrl/Cmd+1…8 jumps to a page in sidebar order. Stable so the listener is
+  // Ctrl/Cmd+1…8 jumps to a page in top-bar order. Stable so the listener is
   // installed once rather than re-bound on every render.
   const goToIndex = useCallback((index: number) => {
     const target = ALL_PAGES[index];
@@ -66,7 +67,7 @@ export function AppShell({ version, minPasswordChars, onLock }: Props) {
 
   return (
     <div className="shell">
-      <Sidebar current={current} onNavigate={navigate} onLock={onLock} version={version} />
+      <TopBar current={current} onNavigate={navigate} onLock={onLock} />
       <main className="content">
         <header className="page-header">
           <h1>{page.label}</h1>
@@ -100,6 +101,7 @@ export function AppShell({ version, minPasswordChars, onLock }: Props) {
           )}
         </section>
       </main>
+      <StatusBar version={version} />
     </div>
   );
 }

@@ -6,6 +6,20 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## Current state
 
+- **Design language adopted (branch `design/passive-ui`, PR open):** Plutus
+  now looks like PassiveSync via **Passive UI** (repo
+  `PassiveDesign/passive-ui`), vendored in `src/kit/`
+  (tokens, IBM Plex Sans + JetBrains Mono, shared components, timeline
+  module). Gold accent; light/dark follows the system (`src/lib/theme.ts`).
+  Shell is a top bar with tabs + Lock (`src/shell/TopBar.tsx`) and a status
+  bar (`StatusBar.tsx`); `Sidebar.tsx` is gone. `App.css` rewritten on the
+  tokens, with the feature-page sections carried over from main (~960 lines);
+  component class names unchanged, so all tests stand (182 now, including the
+  2 theme tests). Negative amounts are no longer red (see
+  DECISIONS). Checked in a mocked browser preview in both modes. No Rust or
+  data changes. The account timeline waits for `list_transactions` (roadmap
+  D, second item).
+
 ### Newest first
 
 - **v1.0.0 cut (M8 complete).** Version 1.0.0 in `package.json`,
