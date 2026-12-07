@@ -237,7 +237,10 @@ mod tests {
         let files = list(dir.path()).unwrap();
         assert_eq!(files.len(), KEEP_BACKUPS);
         assert_eq!(files[0].name, "moneypenny-20261112-090000.db");
-        assert_eq!(files[KEEP_BACKUPS - 1].name, "moneypenny-20261103-090000.db");
+        assert_eq!(
+            files[KEEP_BACKUPS - 1].name,
+            "moneypenny-20261103-090000.db"
+        );
     }
 
     #[test]
@@ -276,7 +279,11 @@ mod tests {
         let (dir, mut vault) = setup();
         let junk = dir_in(dir.path());
         std::fs::create_dir_all(&junk).unwrap();
-        std::fs::write(junk.join("moneypenny-20260101-000000.db"), b"not a database").unwrap();
+        std::fs::write(
+            junk.join("moneypenny-20260101-000000.db"),
+            b"not a database",
+        )
+        .unwrap();
         let err = restore(&mut vault, dir.path(), "moneypenny-20260101-000000.db").unwrap_err();
         assert!(matches!(err, DbError::WrongPassword | DbError::Sqlite(_)));
         // The live database is untouched.

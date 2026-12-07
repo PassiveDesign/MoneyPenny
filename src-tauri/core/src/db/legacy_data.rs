@@ -276,7 +276,10 @@ mod tests {
 
         assert!(outcome.migrated);
         assert!(!outcome.legacy_left_behind);
-        assert_eq!(fs::read(new.join(DB_FILE_NAME)).unwrap(), b"legacy-db-bytes");
+        assert_eq!(
+            fs::read(new.join(DB_FILE_NAME)).unwrap(),
+            b"legacy-db-bytes"
+        );
         let wal = new.join(format!("{DB_FILE_NAME}-wal"));
         assert_eq!(fs::read(wal).unwrap(), b"wal-bytes");
         // Backups and exports are data: they keep their original names.
