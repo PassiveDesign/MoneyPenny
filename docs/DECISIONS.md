@@ -247,3 +247,14 @@ Short, dated entries. Future sessions follow these without re-deciding.
   UI's), not a sidebar: `src/shell/TopBar.tsx`, `StatusBar.tsx`. Pages are
   still registered in `src/shell/pages.ts`; their icons are no longer shown.
 
+- **2026-12-08 — The app is MoneyPenny.** Full rename of the repo, crates,
+  identifier (com.passivedesign.moneypenny), UI strings and docs; the
+  pre-rename names survive only in git history. Because the app-data
+  directory is named after the identifier, the first launch of a renamed
+  build moves the old data directory (database + WAL sidecars + backups +
+  exports) into the new location before the database is opened — copy,
+  verify, then remove; a no-op once the new location has data
+  (`core::db::legacy_data`; legacy names kept base64-encoded so the retired
+  name stays out of the tree). Old-named backup files keep working: the
+  backup listing filters by file extension.
+

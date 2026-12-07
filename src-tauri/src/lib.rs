@@ -656,6 +656,24 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
+            // Before anything can open the database: a renamed build keeps its
+            // data in a directory named after the new identifier, so move the
+            // pre-rename directory into place on first launch.
+            match moneypenny_core::db::legacy_data::migrate_app_data_dir(&data_dir) {
+                Ok(outcome) if outcome.migrated => eprintln!(
+                    "migrated pre-rename app data into {}{}",
+                    data_dir.display(),
+                    if outcome.legacy_left_behind {
+                        " (old folder left behind; remove it by hand)"
+                    } else {
+                        ""
+                    },
+                ),
+                Ok(_) => {}
+                Err(e) => {
+                    eprintln!("pre-rename app data migration failed (left in place): {e}");
+                }
+            }
             let vault = Vault::new(Database::path_in(&data_dir));
             app.manage(AppState {
                 vault: Arc::new(Mutex::new(vault)),

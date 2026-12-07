@@ -6,6 +6,7 @@
 //! defaults). There is no recovery: without the password the file is
 //! unreadable.
 
+pub mod legacy_data;
 mod migrations;
 
 use std::path::{Path, PathBuf};
