@@ -1,4 +1,4 @@
-// Light or dark, following the operating system. Passive UI reads the
+// Light or dark, following the operating system. Bedrock UI reads the
 // choice from <html data-mode>; this keeps it in step as the system changes.
 
 export type Mode = "light" | "dark";

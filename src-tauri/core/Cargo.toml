@@ -1,7 +1,7 @@
 [package]
-name = "plutus-core"
+name = "moneypenny-core"
 version = "0.1.0"
-description = "Plutus core: encrypted storage and business logic (no GUI dependencies)"
+description = "MoneyPenny core: encrypted storage and business logic (no GUI dependencies)"
 authors = ["PassiveDesign"]
 edition = "2024"
 publish = false

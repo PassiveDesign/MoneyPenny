@@ -50,7 +50,7 @@ pub fn parse(text: &str) -> Result<Vec<ParsedRow>, DbError> {
                 let currency = value.trim().to_uppercase();
                 if !currency.is_empty() && currency != "AUD" {
                     return Err(file_error(format!(
-                        "This statement is in {currency}; Plutus only handles AUD."
+                        "This statement is in {currency}; MoneyPenny only handles AUD."
                     )));
                 }
             }

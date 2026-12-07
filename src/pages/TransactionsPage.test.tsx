@@ -93,7 +93,7 @@ function tx(account_id: number, date: string, amount: number, payee: string | nu
   };
 }
 
-/** In-memory backend mirroring plutus_core::transactions::list/count. */
+/** In-memory backend mirroring moneypenny_core::transactions::list/count. */
 function matching(q: TransactionQuery) {
   return txs
     .filter((t) => q.account_id == null || t.account_id === q.account_id)
@@ -145,7 +145,7 @@ beforeEach(() => {
   m.countTransactions.mockImplementation(async (q: TransactionQuery = {}) => matching(q).length);
   m.exportTransactions.mockResolvedValue({
     name: "transactions-20261121-120000.csv",
-    path: "/home/x/.local/share/plutus/exports/transactions-20261121-120000.csv",
+    path: "/home/x/.local/share/moneypenny/exports/transactions-20261121-120000.csv",
     bytes: 240,
     rows: 2,
   });

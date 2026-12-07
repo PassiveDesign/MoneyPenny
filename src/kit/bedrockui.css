@@ -1,5 +1,5 @@
-/* Passive UI 0.1.0. Built from tokens/ and src/; do not edit. */
-/* Passive UI · fonts. IBM Plex Sans and JetBrains Mono, both SIL OFL 1.1.
+/* Bedrock UI 0.1.0. Built from tokens/ and src/; do not edit. */
+/* Bedrock UI · fonts. IBM Plex Sans and JetBrains Mono, both SIL OFL 1.1.
    The files sit in fonts/ beside the built CSS. */
 @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
@@ -75,10 +75,10 @@
 }
 :root { --accent: #4f9dff; --accent-ink: #04101f; }
 :root[data-mode="light"] { --accent: #1f5fd0; --accent-ink: #ffffff; }
-:root[data-app="passivesync"] { --accent: #4f9dff; --accent-ink: #04101f; }
-:root[data-app="passivesync"][data-mode="light"] { --accent: #1f5fd0; --accent-ink: #ffffff; }
-:root[data-app="plutus"] { --accent: #f5c542; --accent-ink: #1c1402; }
-:root[data-app="plutus"][data-mode="light"] { --accent: #776400; --accent-ink: #ffffff; }
+:root[data-app="twinkeep"] { --accent: #4f9dff; --accent-ink: #04101f; }
+:root[data-app="twinkeep"][data-mode="light"] { --accent: #1f5fd0; --accent-ink: #ffffff; }
+:root[data-app="moneypenny"] { --accent: #f5c542; --accent-ink: #1c1402; }
+:root[data-app="moneypenny"][data-mode="light"] { --accent: #776400; --accent-ink: #ffffff; }
 :root[data-accent="blue"], :root[data-colourway="blue"], :root[data-colourway="classic"] { --accent: #4f9dff; --accent-ink: #04101f; }
 :root[data-accent="blue"][data-mode="light"], :root[data-colourway="blue"][data-mode="light"], :root[data-colourway="classic"][data-mode="light"] { --accent: #1f5fd0; --accent-ink: #ffffff; }
 :root[data-accent="gold"], :root[data-colourway="gold"] { --accent: #f5c542; --accent-ink: #1c1402; }
@@ -95,7 +95,7 @@
 :root[data-accent="mono"][data-mode="light"], :root[data-colourway="mono"][data-mode="light"] { --accent: #24262c; --accent-ink: #ffffff; }
 
 /* ---- base ---- */
-/* Passive UI · base: type, controls, the app grid. */
+/* Bedrock UI · base: type, controls, the app grid. */
 /* ------------------------------------------------------------------ base */
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
 [hidden] { display: none !important; }
@@ -180,7 +180,7 @@ main { min-height: 0; overflow-y: auto; }
 .g-good { color: var(--muted); } .g-busy { color: var(--accent); } .g-bad { color: var(--bad); } .g-warn { color: var(--warn); } .g-off { color: var(--faint); }
 
 /* ---- shell ---- */
-/* Passive UI · shell: top bar, tabs, banners, finder box, status bar. */
+/* Bedrock UI · shell: top bar, tabs, banners, finder box, status bar. */
 .top { display: flex; align-items: center; gap: 18px; padding: 0 var(--pad); height: 48px; border-bottom: 1px solid var(--line); background: var(--pane); }
 .logo { font: 700 15px var(--mono); letter-spacing: .01em; white-space: nowrap; }
 .logo span { color: var(--accent); }
@@ -216,7 +216,7 @@ footer.status code { font-size: inherit; }
 footer.status span:empty { display: none; }
 
 /* ---- timeline ---- */
-/* Passive UI · timeline: a lane of time per thing, with its axis, key and
+/* Bedrock UI · timeline: a lane of time per thing, with its axis, key and
    tooltip. Marks: .b (a span), .tk (a bar whose height is a quantity). */
 .range { display: flex; gap: 4px; }
 .chip { font: 400 var(--fs-xs) var(--mono); border: 1px solid var(--line2); border-radius: 3px; padding: 0 7px; color: var(--muted); }
@@ -268,7 +268,7 @@ footer.status span:empty { display: none; }
 .lane .tk.next { background: transparent; border: 1px dashed var(--muted); border-bottom: 0; }
 
 /* ---- detail ---- */
-/* Passive UI · detail: the thing picked, shown in full. Hero, progress,
+/* Bedrock UI · detail: the thing picked, shown in full. Hero, progress,
    log, inspector, figures. */
 .hero { padding: 16px 24px 14px; border-bottom: 1px solid var(--line); }
 .crumb { display: flex; gap: 14px; font-size: var(--fs-s); color: var(--muted); flex-wrap: wrap; }
@@ -378,7 +378,7 @@ footer.status span:empty { display: none; }
 .empty.small h2 { font-size: 18px; }
 
 /* ---- overlays ---- */
-/* Passive UI · overlays: dialogs, the sheet down the side, form fields,
+/* Bedrock UI · overlays: dialogs, the sheet down the side, form fields,
    the finder. */
 dialog {
   border: 1px solid var(--line2); border-radius: 6px; background: var(--pane); color: var(--text);
@@ -436,7 +436,7 @@ dialog.palette > ul .nothing { display: block; color: var(--muted); cursor: defa
 .palette-foot kbd { margin: 0 4px 0 0; }
 
 /* ---- pages ---- */
-/* Passive UI · pages: settings rows and a side list of sections. */
+/* Bedrock UI · pages: settings rows and a side list of sections. */
 .pref { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 40px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
 .pref-text b { font-weight: 600; }
 .pref-text small { max-width: 62ch; margin-top: 2px; }

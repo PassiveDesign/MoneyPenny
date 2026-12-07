@@ -182,7 +182,7 @@ describe("ImportPage", () => {
     await screen.findByLabelText("Import into");
     await upload(user);
     const notes = await screen.findAllByRole("note");
-    expect(notes[0]).toHaveTextContent("Plutus will show $1,000.00 for Everyday Offset, but the bank file says $2,412.75");
+    expect(notes[0]).toHaveTextContent("MoneyPenny will show $1,000.00 for Everyday Offset, but the bank file says $2,412.75");
     expect(notes[1]).toHaveTextContent("near lines 7, 9");
   });
 

@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn upgrades_a_v1_database_keeping_its_data() {
-        // A database created by Plutus v0.1.0 (schema v1).
+        // A database created by MoneyPenny v0.1.0 (schema v1).
         let mut conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(MIGRATIONS[0].1).unwrap();
         conn.pragma_update(None, "user_version", 1).unwrap();

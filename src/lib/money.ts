@@ -1,6 +1,6 @@
 // Money display on the UI side.
 //
-// Amounts arrive from Rust as integer cents (see `plutus_core::Money`). Rust
+// Amounts arrive from Rust as integer cents (see `moneypenny_core::Money`). Rust
 // is authoritative for *parsing* user input and for all arithmetic; the UI
 // only *formats* for display, and must match Rust's `Display` exactly:
 //   $1,234.56   -$12.30   $0.00

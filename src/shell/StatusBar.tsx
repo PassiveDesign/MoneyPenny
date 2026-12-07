@@ -12,7 +12,7 @@ export function StatusBar({ version }: Props) {
           <b>Ctrl L</b> lock
         </span>
       </span>
-      <span className="foot">Plutus v{version}</span>
+      <span className="foot">MoneyPenny v{version}</span>
     </footer>
   );
 }

@@ -1,6 +1,6 @@
 //! Money: Australian dollars as an exact integer number of cents.
 //!
-//! Plutus is AUD-only (see docs/DECISIONS.md). Amounts are never floating
+//! MoneyPenny is AUD-only (see docs/DECISIONS.md). Amounts are never floating
 //! point. Parsing is strict: anything ambiguous or that would need rounding is
 //! an error, never a guess.
 //!

@@ -7,14 +7,14 @@ type Props = {
   onLock: () => void;
 };
 
-/** The bar across the top: name, one tab per page, and Lock. Passive UI's
- *  shell, so Plutus sits beside PassiveSync as one family. */
+/** The bar across the top: name, one tab per page, and Lock. Bedrock UI's
+ *  shell, so MoneyPenny sits beside TwinKeep as one family. */
 export function TopBar({ current, onNavigate, onLock }: Props) {
   const tabs = [...PAGES, SETTINGS_PAGE];
   return (
     <header className="top">
-      <div className="logo" aria-label="Plutus">
-        plu<span>tus</span>
+      <div className="logo" aria-label="MoneyPenny">
+        money<span>penny</span>
       </div>
       <nav className="tabs" aria-label="Main">
         {tabs.map((p, index) => (

@@ -36,10 +36,10 @@ export function SetupScreen({ minChars, onCreated }: Props) {
   return (
     <main className="auth">
       <form className="card" onSubmit={submit}>
-        <h1>Welcome to Plutus</h1>
+        <h1>Welcome to MoneyPenny</h1>
         <p className="muted">
           Choose a password. It encrypts all of your financial data on this computer and is
-          required every time Plutus opens.
+          required every time MoneyPenny opens.
         </p>
 
         <TextField

@@ -44,7 +44,7 @@ pub struct ParsedRow {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RowStatus {
-    /// Not in Plutus yet; imported by default.
+    /// Not in MoneyPenny yet; imported by default.
     New,
     /// Imported before (same key); always skipped.
     Duplicate,
@@ -94,9 +94,9 @@ pub struct Preview {
     pub balance_breaks: Vec<usize>,
     /// The bank's balance after the newest row, if the file has balances.
     pub bank_balance: Option<Money>,
-    /// Plutus's balance for the account now.
+    /// MoneyPenny's balance for the account now.
     pub current_balance: Money,
-    /// Plutus's balance if the `New` rows are imported.
+    /// MoneyPenny's balance if the `New` rows are imported.
     pub balance_after: Money,
 }
 

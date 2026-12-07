@@ -86,7 +86,7 @@ mod tests {
 
     fn db() -> Database {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("plutus.db");
+        let path = dir.path().join("moneypenny.db");
         // Keep the directory alive for the life of the connection.
         std::mem::forget(dir);
         Database::create(&path, "correct horse battery").unwrap()

@@ -15,7 +15,7 @@ use rusqlite::{Connection, ErrorCode, OpenFlags};
 pub use migrations::LATEST_VERSION;
 
 /// File name of the database inside the app-data directory.
-pub const DB_FILE_NAME: &str = "plutus.db";
+pub const DB_FILE_NAME: &str = "moneypenny.db";
 
 /// Errors from opening, unlocking or migrating the database.
 #[derive(Debug, thiserror::Error)]
@@ -47,7 +47,7 @@ pub enum DbError {
     #[error("no database found at {0}")]
     NotFound(PathBuf),
     #[error(
-        "database schema v{found} is newer than this app supports (v{supported}); update Plutus"
+        "database schema v{found} is newer than this app supports (v{supported}); update MoneyPenny"
     )]
     NewerSchema { found: u32, supported: u32 },
     #[error("migration {version} failed: {source}")]
@@ -83,7 +83,7 @@ impl DbError {
     }
 }
 
-/// An unlocked, fully migrated Plutus database.
+/// An unlocked, fully migrated MoneyPenny database.
 #[derive(Debug)]
 pub struct Database {
     conn: Connection,

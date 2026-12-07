@@ -29,7 +29,7 @@ const STATUS_LABELS: Record<ImportStatus, string> = {
 };
 
 const STATUS_HINTS: Record<ImportStatus, string> = {
-  new: "Not in Plutus yet.",
+  new: "Not in MoneyPenny yet.",
   duplicate: "Imported from an earlier file. Always skipped.",
   possible_match: "Same date and amount as a transaction you entered by hand. Tick to import anyway.",
   before_opening:
@@ -510,7 +510,7 @@ export function ImportPage({ onViewTransactions }: Props) {
           <h2>QIF dates</h2>
           <p className="muted">
             {file?.name} is a QIF file. QIF writes dates day/month in whatever order the exporting
-            program used, so tell Plutus which way to read them.
+            program used, so tell MoneyPenny which way to read them.
           </p>
           <div className="toolbar">
             <SelectField
@@ -543,7 +543,7 @@ export function ImportPage({ onViewTransactions }: Props) {
         <div className="import-mapping">
           <h2>Map the columns</h2>
           <p className="muted">
-            {file?.name} doesn't look like a default-format export. Tell Plutus which column holds
+            {file?.name} doesn't look like a default-format export. Tell MoneyPenny which column holds
             what; nothing is saved until you import. Save the mapping as a preset so next month's file
             only takes one click.
           </p>
@@ -763,7 +763,7 @@ export function ImportPage({ onViewTransactions }: Props) {
 
           {mismatch && (
             <div className="warning" role="note">
-              With the new rows, Plutus will show <strong>{formatCents(preview.balance_after)}</strong> for{" "}
+              With the new rows, MoneyPenny will show <strong>{formatCents(preview.balance_after)}</strong> for{" "}
               {accountName}, but the bank file says <strong>{formatCents(preview.bank_balance!)}</strong>. Check the
               account's opening balance and date, or whether earlier transactions are missing.
             </div>

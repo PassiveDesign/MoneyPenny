@@ -1,4 +1,4 @@
-//! Generic CSV imports: the owner maps the file's columns to Plutus's fields.
+//! Generic CSV imports: the owner maps the file's columns to MoneyPenny's fields.
 //!
 //! Default format gets its own parser ([`super::statement`]); this module covers
 //! every other bank by letting the owner say which column is which. A mapping

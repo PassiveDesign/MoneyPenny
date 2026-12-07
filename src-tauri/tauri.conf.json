@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Plutus",
+  "productName": "MoneyPenny",
   "version": "1.0.0",
-  "identifier": "com.passivedesign.plutus",
+  "identifier": "com.passivedesign.moneypenny",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Plutus",
+        "title": "MoneyPenny",
         "width": 1200,
         "height": 800,
         "minWidth": 900,
@@ -41,7 +41,7 @@
       "icons/icon.ico"
     ],
     "shortDescription": "Personal finance manager",
-    "longDescription": "Plutus is a local-first personal finance application for Windows and Linux.",
+    "longDescription": "MoneyPenny is a local-first personal finance application for Windows and Linux.",
     "category": "Finance",
     "copyright": "Copyright (c) 2026 PassiveDesign",
     "publisher": "PassiveDesign"

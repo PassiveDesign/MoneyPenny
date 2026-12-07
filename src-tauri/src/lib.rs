@@ -1,9 +1,9 @@
-//! Tauri shell: app state and commands only. Logic lives in `plutus-core`.
+//! Tauri shell: app state and commands only. Logic lives in `moneypenny-core`.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use plutus_core::{
+use moneypenny_core::{
     Account, AccountInput, BackupFile, Category, CategoryGroup, CategoryInput, Database, DbError,
     ExportedFile, GroupInput, LedgerRow, MIN_PASSWORD_CHARS, Money, MoneyError, Transaction,
     TransactionInput, TransactionQuery, Transfer, TransferInput, Valuation, ValuationInput, Vault,
@@ -117,7 +117,7 @@ struct AppInfo {
 #[tauri::command]
 fn app_info() -> AppInfo {
     AppInfo {
-        name: "Plutus",
+        name: "MoneyPenny",
         version: env!("CARGO_PKG_VERSION"),
         os: std::env::consts::OS,
         min_password_chars: MIN_PASSWORD_CHARS,
@@ -724,18 +724,18 @@ pub fn run() {
             restore_backup
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Plutus");
+        .expect("error while running MoneyPenny");
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use plutus_core::AccountKind;
+    use moneypenny_core::AccountKind;
 
     #[test]
     fn app_info_reports_crate_version() {
         let info = app_info();
-        assert_eq!(info.name, "Plutus");
+        assert_eq!(info.name, "MoneyPenny");
         assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
         assert_eq!(info.min_password_chars, MIN_PASSWORD_CHARS);
     }

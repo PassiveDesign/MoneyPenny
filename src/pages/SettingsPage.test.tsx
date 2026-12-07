@@ -27,14 +27,14 @@ const restoreBackup = vi.mocked(api.restoreBackup);
 
 const backup = (name: string, bytes = 1024, modified = "2026-11-21T09:30:00+11:00") => ({
   name,
-  path: `/home/me/.local/share/plutus/${name}`,
+  path: `/home/me/.local/share/moneypenny/${name}`,
   bytes,
   modified,
 });
 
 beforeEach(() => {
   changePassword.mockReset();
-  backupFolder.mockReset().mockResolvedValue("/home/me/.local/share/plutus/backups");
+  backupFolder.mockReset().mockResolvedValue("/home/me/.local/share/moneypenny/backups");
   listBackups.mockReset().mockResolvedValue([]);
   backupNow.mockReset();
   restoreBackup.mockReset();
@@ -135,16 +135,16 @@ describe("SettingsPage: backup", () => {
 
   it("lists the backups with their size and time", async () => {
     listBackups.mockResolvedValue([
-      backup("Plutus-20261121-093000.db", 2048, "2026-11-21T09:30:00+11:00"),
-      backup("Plutus-20261120-200000.db", 512, "2026-11-20T20:00:00+11:00"),
+      backup("MoneyPenny-20261121-093000.db", 2048, "2026-11-21T09:30:00+11:00"),
+      backup("MoneyPenny-20261120-200000.db", 512, "2026-11-20T20:00:00+11:00"),
     ]);
     setupBackup();
     const list = await screen.findByRole("list", { name: "Backups" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(list).getByText("Plutus-20261121-093000.db")).toBeInTheDocument();
+    expect(within(list).getByText("MoneyPenny-20261121-093000.db")).toBeInTheDocument();
     expect(within(list).getByText("2026-11-21 09:30 · 2 KB")).toBeInTheDocument();
     expect(within(list).getByText("2026-11-20 20:00 · 512 B")).toBeInTheDocument();
-    expect(screen.getByText(/Saved in/)).toHaveTextContent("/plutus/backups");
+    expect(screen.getByText(/Saved in/)).toHaveTextContent("/moneypenny/backups");
   });
 
   it("says so when there are no backups yet", async () => {
@@ -153,7 +153,7 @@ describe("SettingsPage: backup", () => {
   });
 
   it("backs up on demand and reloads the list", async () => {
-    backupNow.mockResolvedValue(backup("Plutus-20261121-093000.db", 4096));
+    backupNow.mockResolvedValue(backup("MoneyPenny-20261121-093000.db", 4096));
     const { user } = setupBackup();
     await screen.findByText(/No backups yet/);
     await user.click(screen.getByRole("button", { name: "Back up now" }));
@@ -163,25 +163,25 @@ describe("SettingsPage: backup", () => {
   });
 
   it("confirms before restoring and tells the shell to reload", async () => {
-    listBackups.mockResolvedValue([backup("Plutus-20261121-093000.db")]);
+    listBackups.mockResolvedValue([backup("MoneyPenny-20261121-093000.db")]);
     restoreBackup.mockResolvedValue(undefined);
     const { user, onDataReplaced } = setupBackup();
-    await screen.findByText("Plutus-20261121-093000.db");
+    await screen.findByText("MoneyPenny-20261121-093000.db");
 
     await user.click(screen.getByRole("button", { name: "Restore" }));
     expect(restoreBackup).not.toHaveBeenCalled();
     expect(screen.getByText("Replace all current data?")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Restore" }));
-    expect(restoreBackup).toHaveBeenCalledWith("Plutus-20261121-093000.db");
+    expect(restoreBackup).toHaveBeenCalledWith("MoneyPenny-20261121-093000.db");
     expect(onDataReplaced).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Restored/)).toBeInTheDocument();
   });
 
   it("can cancel a restore", async () => {
-    listBackups.mockResolvedValue([backup("Plutus-20261121-093000.db")]);
+    listBackups.mockResolvedValue([backup("MoneyPenny-20261121-093000.db")]);
     const { user } = setupBackup();
-    await screen.findByText("Plutus-20261121-093000.db");
+    await screen.findByText("MoneyPenny-20261121-093000.db");
     await user.click(screen.getByRole("button", { name: "Restore" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByText("Replace all current data?")).not.toBeInTheDocument();
@@ -189,10 +189,10 @@ describe("SettingsPage: backup", () => {
   });
 
   it("reports a failed restore and keeps the data", async () => {
-    listBackups.mockResolvedValue([backup("Plutus-20261121-093000.db")]);
-    restoreBackup.mockRejectedValue(new Error("This file is not a Plutus backup."));
+    listBackups.mockResolvedValue([backup("MoneyPenny-20261121-093000.db")]);
+    restoreBackup.mockRejectedValue(new Error("This file is not a MoneyPenny backup."));
     const { user, onDataReplaced } = setupBackup();
-    await screen.findByText("Plutus-20261121-093000.db");
+    await screen.findByText("MoneyPenny-20261121-093000.db");
     await user.click(screen.getByRole("button", { name: "Restore" }));
     await user.click(screen.getByRole("button", { name: "Restore" }));
     expect(await screen.findByText(/Couldn't restore/)).toBeInTheDocument();
@@ -203,8 +203,8 @@ describe("SettingsPage: backup", () => {
     listBackups.mockRejectedValueOnce(new Error("Disk unavailable"));
     const { user } = setupBackup();
     expect(await screen.findByRole("alert")).toHaveTextContent("Disk unavailable");
-    listBackups.mockResolvedValue([backup("Plutus-20261121-093000.db")]);
+    listBackups.mockResolvedValue([backup("MoneyPenny-20261121-093000.db")]);
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Plutus-20261121-093000.db")).toBeInTheDocument();
+    expect(await screen.findByText("MoneyPenny-20261121-093000.db")).toBeInTheDocument();
   });
 });

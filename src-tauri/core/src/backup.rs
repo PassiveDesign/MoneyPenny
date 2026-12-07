@@ -6,7 +6,7 @@
 //! sort newest-first as plain strings.
 //!
 //! Restoring replaces the live database with a copy. The current file is kept
-//! as `plutus.db.before-restore` so an unwanted restore can be undone by hand.
+//! as `moneypenny.db.before-restore` so an unwanted restore can be undone by hand.
 
 use std::path::{Path, PathBuf};
 
@@ -25,7 +25,7 @@ pub const KEEP_BACKUPS: usize = 10;
 /// A copy of the database file on disk.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BackupFile {
-    /// File name only, e.g. `plutus-20261121-093000.db`.
+    /// File name only, e.g. `moneypenny-20261121-093000.db`.
     pub name: String,
     /// Absolute path, for display and for the "open folder" hint.
     pub path: String,
@@ -55,7 +55,7 @@ pub fn backup_at(
 ) -> Result<BackupFile, DbError> {
     let dir = dir_in(data_dir);
     std::fs::create_dir_all(&dir)?;
-    let name = format!("plutus-{}.db", now.format("%Y%m%d-%H%M%S"));
+    let name = format!("moneypenny-{}.db", now.format("%Y%m%d-%H%M%S"));
     let dest = dir.join(&name);
     let bytes = vault.copy_to(&dest)?;
     prune(&dir, KEEP_BACKUPS)?;
@@ -129,7 +129,7 @@ pub fn prune(dir: &Path, keep: usize) -> Result<usize, DbError> {
 /// Replace the live database with the named copy from the backup folder.
 ///
 /// The name must be a plain file name: paths and `..` are rejected so the UI
-/// can only reach the folder Plutus itself manages.
+/// can only reach the folder MoneyPenny itself manages.
 pub fn restore(vault: &mut Vault, data_dir: &Path, name: &str) -> Result<(), DbError> {
     if name.is_empty()
         || name.contains('/')
@@ -197,7 +197,7 @@ mod tests {
         let (dir, mut vault) = setup();
         add_account(&mut vault, "Everyday");
         let file = backup_at(&mut vault, dir.path(), when(21, 9)).unwrap();
-        assert_eq!(file.name, "plutus-20261121-090000.db");
+        assert_eq!(file.name, "moneypenny-20261121-090000.db");
         assert!(file.bytes > 0);
         let bytes = std::fs::read(&file.path).unwrap();
         assert!(
@@ -218,8 +218,8 @@ mod tests {
         backup_at(&mut vault, dir.path(), when(21, 9)).unwrap();
         let files = list(dir.path()).unwrap();
         assert_eq!(files.len(), 2);
-        assert_eq!(files[0].name, "plutus-20261121-090000.db");
-        assert_eq!(files[1].name, "plutus-20261120-090000.db");
+        assert_eq!(files[0].name, "moneypenny-20261121-090000.db");
+        assert_eq!(files[1].name, "moneypenny-20261120-090000.db");
     }
 
     #[test]
@@ -236,8 +236,8 @@ mod tests {
         }
         let files = list(dir.path()).unwrap();
         assert_eq!(files.len(), KEEP_BACKUPS);
-        assert_eq!(files[0].name, "plutus-20261112-090000.db");
-        assert_eq!(files[KEEP_BACKUPS - 1].name, "plutus-20261103-090000.db");
+        assert_eq!(files[0].name, "moneypenny-20261112-090000.db");
+        assert_eq!(files[KEEP_BACKUPS - 1].name, "moneypenny-20261103-090000.db");
     }
 
     #[test]
@@ -276,8 +276,8 @@ mod tests {
         let (dir, mut vault) = setup();
         let junk = dir_in(dir.path());
         std::fs::create_dir_all(&junk).unwrap();
-        std::fs::write(junk.join("plutus-20260101-000000.db"), b"not a database").unwrap();
-        let err = restore(&mut vault, dir.path(), "plutus-20260101-000000.db").unwrap_err();
+        std::fs::write(junk.join("moneypenny-20260101-000000.db"), b"not a database").unwrap();
+        let err = restore(&mut vault, dir.path(), "moneypenny-20260101-000000.db").unwrap_err();
         assert!(matches!(err, DbError::WrongPassword | DbError::Sqlite(_)));
         // The live database is untouched.
         assert_eq!(vault.status(), crate::vault::VaultStatus::Unlocked);
@@ -287,7 +287,7 @@ mod tests {
     #[test]
     fn restore_refuses_paths_outside_the_folder() {
         let (dir, mut vault) = setup();
-        for name in ["../plutus.db", "sub/x.db", "..", ""] {
+        for name in ["../moneypenny.db", "sub/x.db", "..", ""] {
             let err = restore(&mut vault, dir.path(), name).unwrap_err();
             assert!(matches!(err, DbError::Invalid { .. }), "{name} was allowed");
         }

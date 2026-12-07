@@ -1,5 +1,5 @@
-// Passive UI 0.1.0. Built from tokens/ and src/; do not edit.
-// Types for the Passive UI timeline (dist/passive-ui.mjs).
+// Bedrock UI 0.1.0. Built from tokens/ and src/; do not edit.
+// Types for the Bedrock UI timeline (dist/bedrockui.mjs).
 
 export type Window = { a: number; b: number; now: number };
 export type GridTime = [ms: number, label: string];

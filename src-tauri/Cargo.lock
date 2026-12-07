@@ -2799,10 +2799,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "plutus"
+name = "moneypenny"
 version = "1.0.0"
 dependencies = [
- "plutus-core",
+ "moneypenny-core",
  "serde",
  "serde_json",
  "tauri",
@@ -2812,7 +2812,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "plutus-core"
+name = "moneypenny-core"
 version = "0.1.0"
 dependencies = [
  "chrono",

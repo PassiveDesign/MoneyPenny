@@ -180,7 +180,7 @@ function ChangePasswordSection({ minChars }: { minChars: number }) {
       setCurrent("");
       setNext("");
       setConfirm("");
-      toast.success("Password changed. Use the new password next time you unlock Plutus.");
+      toast.success("Password changed. Use the new password next time you unlock MoneyPenny.");
     } catch (err) {
       if (isCommandError(err) && err.code === "wrong_password") {
         setCurrentError("Current password is incorrect.");
@@ -197,7 +197,7 @@ function ChangePasswordSection({ minChars }: { minChars: number }) {
     <section className="settings-section" aria-labelledby="pw-heading">
       <h2 id="pw-heading">Change password</h2>
       <p className="muted">
-        Your password encrypts all Plutus data on this computer. Changing it re-encrypts the
+        Your password encrypts all MoneyPenny data on this computer. Changing it re-encrypts the
         database; it only takes a moment.
       </p>
       <form className="settings-form" onSubmit={submit}>

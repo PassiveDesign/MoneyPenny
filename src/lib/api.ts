@@ -25,7 +25,7 @@ export function errorMessage(e: unknown): string {
       case "wrong_password":
         return "Incorrect password.";
       case "newer_schema":
-        return "This database was created by a newer version of Plutus. Please update the app.";
+        return "This database was created by a newer version of MoneyPenny. Please update the app.";
       default: {
         const m = e.message.charAt(0).toUpperCase() + e.message.slice(1);
         return /[.!?]$/.test(m) ? m : m + ".";
@@ -45,7 +45,7 @@ export function splitError(e: unknown): { field: Record<string, string>; general
   return { field: {}, general: errorMessage(e) };
 }
 
-// ---- Accounts (mirror plutus_core::accounts) ----
+// ---- Accounts (mirror moneypenny_core::accounts) ----
 
 export type AccountKind =
   | "transaction"
@@ -85,7 +85,7 @@ export type Account = AccountInput & {
  *  latest valuation; everything else opening balance + transactions. */
 export type Balances = Record<string, number>;
 
-// ---- Valuations (mirror plutus_core::valuations) ----
+// ---- Valuations (mirror moneypenny_core::valuations) ----
 
 /** One market valuation. `value` is signed cents, assets positive. */
 export type ValuationInput = {
@@ -100,7 +100,7 @@ export type Valuation = ValuationInput & {
   created_at: string;
 };
 
-// ---- Transactions (mirror plutus_core::transactions) ----
+// ---- Transactions (mirror moneypenny_core::transactions) ----
 
 /** Amount is signed cents from the account's view: in positive, out negative. */
 export type TransactionInput = {
@@ -169,13 +169,13 @@ export type ImportPreview = {
   balance_breaks: number[];
   bank_balance: number | null;
   current_balance: number;
-  /** Plutus balance if the `new` rows are imported. */
+  /** MoneyPenny balance if the `new` rows are imported. */
   balance_after: number;
 };
 
 export type ImportResult = { imported: number; skipped: number };
 
-// ---- Generic CSV imports (mirror plutus_core::import::generic) ----
+// ---- Generic CSV imports (mirror moneypenny_core::import::generic) ----
 
 export type DateFormat = "mdy" | "dmy" | "ymd";
 

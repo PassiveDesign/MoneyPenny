@@ -70,7 +70,7 @@ export function DashboardPage({ onNavigate, onOpenAccount }: Props) {
     return (
       <div className="table-empty empty-cta">
         <Wallet size={36} strokeWidth={1.5} aria-hidden="true" />
-        <p>Welcome to Plutus. Start by adding your bank accounts.</p>
+        <p>Welcome to MoneyPenny. Start by adding your bank accounts.</p>
         <Button onClick={() => onNavigate("accounts")}>Add an account</Button>
       </div>
     );

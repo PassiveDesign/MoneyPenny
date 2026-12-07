@@ -36,7 +36,7 @@ export function UnlockScreen({ onUnlocked }: Props) {
   return (
     <main className="auth">
       <form className="card" onSubmit={submit}>
-        <h1>Plutus</h1>
+        <h1>MoneyPenny</h1>
         <p className="muted">Enter your password to unlock your data.</p>
 
         <TextField

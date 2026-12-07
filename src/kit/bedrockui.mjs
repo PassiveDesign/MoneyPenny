@@ -1,5 +1,5 @@
-/* Passive UI 0.1.0. Built from tokens/ and src/; do not edit. */
-// Passive UI · timeline. A lane of time for one thing: spans for what it
+/* Bedrock UI 0.1.0. Built from tokens/ and src/; do not edit. */
+// Bedrock UI · timeline. A lane of time for one thing: spans for what it
 // did, a span for what it is doing, dashes for what it is due to do, and
 // bars whose height is a quantity. No framework: it builds DOM elements,
 // so a plain page appends them and React puts them in a ref.
