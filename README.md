@@ -1,8 +1,8 @@
-# Plutus
+# MoneyPenny
 
 A local-first personal finance application for Windows and Linux.
 
-Plutus is a standalone desktop program: it installs like any other app, runs in
+MoneyPenny is a standalone desktop program: it installs like any other app, runs in
 its own native window, and keeps all financial data on your machine.
 
 ## Goals

@@ -1,9 +1,9 @@
-# AGENTS.md — working on Plutus
+# AGENTS.md — working on MoneyPenny
 
 Read this file first in every session, then `docs/HANDOFF.md`, then pick the
 next unchecked task in `docs/ROADMAP.md`.
 
-## What Plutus is
+## What MoneyPenny is
 
 A local-first personal finance desktop app for Windows and Linux, for a single
 user (the owner). Standalone installable program with its own native window —
@@ -13,11 +13,11 @@ GitHub Releases (no auto-updater).
 ## Stack
 
 - Tauri 2 shell in `src-tauri/` (thin: commands + app state only).
-- **`src-tauri/core/` = `plutus-core` crate: all storage and business logic.**
+- **`src-tauri/core/` = `moneypenny-core` crate: all storage and business logic.**
   No Tauri/GTK dependencies, so it builds and tests on any host:
-  `cd src-tauri && cargo test -p plutus-core`. Put new logic here, not in the shell.
+  `cd src-tauri && cargo test -p moneypenny-core`. Put new logic here, not in the shell.
 - React + TypeScript (Vite) UI in `src/`.
-- Storage: SQLCipher-encrypted SQLite (`plutus.db`) in the OS app-data dir, unlocked by the user's password (`plutus_core::Database`).
+- Storage: SQLCipher-encrypted SQLite (`moneypenny.db`) in the OS app-data dir, unlocked by the user's password (`moneypenny_core::Database`).
 - CI: `.github/workflows/ci.yml` (Windows + Linux). Releases: push a `v*` tag.
 
 ## Session protocol (built for usage limits)
@@ -41,17 +41,17 @@ Work can be cut off at any moment. Leave the repo resumable at all times.
 ## Shared checkout warning
 
 More than one agent session may work on this repo at once, and they have
-shared `~/projects/Plutus`. A session switching branches there carries other
+shared `~/projects/MoneyPenny`. A session switching branches there carries other
 sessions' uncommitted edits along (that is how transaction-command work ended
 up inside the design PR). **Do your work in your own git worktree**
-(`git worktree add -b <branch> ~/projects/Plutus-wt-<task> origin/main`),
+(`git worktree add -b <branch> ~/projects/MoneyPenny-wt-<task> origin/main`),
 never switch branches in the shared checkout, commit often, and remove the
 worktree when done (`git worktree remove`).
 
 ## Conventions
 
 - **Money is integer minor units** (`i64` cents) everywhere. Never floats. AUD only.
-  Use `plutus_core::Money` (parse with `Money::parse`, display with `to_string()`
+  Use `moneypenny_core::Money` (parse with `Money::parse`, display with `to_string()`
   → `$1,234.56`). It crosses to the UI as integer cents; keep values within
   `Money::MAX_CENTS` (JS safe-integer limit). Format only at the UI edge.
 - **Dates:** store ISO-8601 (`YYYY-MM-DD` for transaction dates, UTC RFC 3339
@@ -68,13 +68,13 @@ worktree when done (`git worktree remove`).
   classification) are pinned by a test on *both* sides. Change both together.
 - **Tests:** business logic in Rust gets unit tests. Each roadmap task should
   leave `cargo test` and `npm run build` passing.
-- **The look is Passive UI** (shared with PassiveSync; its own repo,
-  `PassiveDesign/passive-ui`), vendored in `src/kit/` — never edit it there;
+- **The look is Bedrock UI** (shared with TwinKeep; its own repo,
+  `PassiveDesign/bedrockui`), vendored in `src/kit/` — never edit it there;
   see `src/kit/README.md` to update it. Style with its tokens in `App.css`
   (`var(--pane)`, `var(--muted)`, `var(--accent)`, `var(--bad)`, `var(--mono)`
   …), never raw colours, and follow its `GUIDE.md` (colour means attention;
   sans for words, mono for figures; hairlines, not cards). Timelines use
-  `timeline` from `src/kit/passive-ui.mjs`.
+  `timeline` from `src/kit/bedrockui.mjs`.
 - **UI building blocks live in `src/components/`** (`Button`, `TextField`,
   `Modal`, `DataTable` with `money` columns, `useToast`). Use them rather than
   raw elements so behaviour (a11y, focus, money formatting) stays consistent.
@@ -90,9 +90,9 @@ npm run tauri dev                 # run the app (needs Linux GTK/WebKit libs, se
 npm run build                     # type-check + bundle UI
 npm test                          # UI unit tests (Vitest)
 cd src-tauri && cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
-cd src-tauri && cargo test -p plutus-core   # works on this host today (no GTK needed)
+cd src-tauri && cargo test -p moneypenny-core   # works on this host today (no GTK needed)
 ```
 
-Note: the dev host (`~/projects/Plutus`) currently lacks the GTK/WebKit `-dev`
-packages, so only `plutus-core` compiles locally; the Tauri shell compiles in
+Note: the dev host (`~/projects/MoneyPenny`) currently lacks the GTK/WebKit `-dev`
+packages, so only `moneypenny-core` compiles locally; the Tauri shell compiles in
 CI. Push and check `gh run watch` to verify shell changes until those are installed.

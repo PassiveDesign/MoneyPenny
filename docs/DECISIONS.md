@@ -29,7 +29,7 @@ Short, dated entries. Future sessions follow these without re-deciding.
   accepted; personal use).
 - **2026-11-20 — Work is planned around usage limits:** small roadmap tasks,
   frequent pushes, HANDOFF.md updated at the end of every session. See AGENTS.md.
-- **2026-11-20 — Logic lives in `plutus-core`** (`src-tauri/core`), a crate with
+- **2026-11-20 — Logic lives in `moneypenny-core`** (`src-tauri/core`), a crate with
   no GUI dependencies; the Tauri crate is a thin shell. Keeps the core
   testable everywhere, including hosts without GTK/WebKit.
 - **2026-11-20 — SQLCipher via `rusqlite` `bundled-sqlcipher-vendored-openssl`;
@@ -171,14 +171,14 @@ Short, dated entries. Future sessions follow these without re-deciding.
 
 - **2026-11-21 — Backups are byte copies of the encrypted file.** A backup is
   the SQLCipher file copied while the database is closed (so the WAL is
-  checkpointed and the copy is complete), named `plutus-YYYYMMDD-HHMMSS.db`
+  checkpointed and the copy is complete), named `moneypenny-YYYYMMDD-HHMMSS.db`
   and kept in a `backups/` folder beside the database. The copy stays
   encrypted under the same password, so it opens on any machine and needs no
   separate format. The newest 10 are kept; older ones are deleted after each
   backup. The vault keeps the password in memory while unlocked so a backup
   can close and reopen the file without prompting again; it is cleared on
   lock. Restoring verifies the candidate opens (and migrates) before touching
-  the live data, keeps the old file as `plutus.db.before-restore`, and leaves
+  the live data, keeps the old file as `moneypenny.db.before-restore`, and leaves
   the vault unlocked. The UI confirms before restoring.
 
 - **2026-11-21 — CSV export.** The Transactions page exports what the current filters match (all of it, not just the visible page) to `<app data>/exports/transactions-YYYYMMDD-HHMMSS.csv`, beside the database's `backups` folder. Columns: Date, Account, Payee, Description, Category, Amount, Transfer. Dates are ISO (`2026-11-20`); amounts are signed plain decimals (`-7.99` for money out, no currency symbol or thousands separators); fields containing a comma, quote or newline are quoted with doubled quotes. Rows are oldest first so the file reads like a statement. Exports are not encrypted — they are plain text, so they are the owner's to store or delete.
@@ -229,21 +229,21 @@ Short, dated entries. Future sessions follow these without re-deciding.
   mistaken for the owner being present. It fires once per unlock. Ctrl+L still
   locks immediately. Fifteen minutes is fixed rather than a setting — the
   owner asked for none, and a wrong setting is worse than a sensible default.
-- **2026-11-21 — The look comes from Passive UI,** the design system shared
-  with PassiveSync, vendored into `src/kit/` by Passive UI's
-  `scripts/vendor.mjs --esm`. Passive UI is its own private repo,
-  https://github.com/PassiveDesign/passive-ui. Don't edit `src/kit/`;
-  change Passive UI and copy it in again. `App.css` holds only Plutus's own
-  layout and uses Passive UI's tokens (`--bg --pane --text --muted --accent
-  --bad …`), never raw colours. Plutus's accent is **gold** (`data-app="plutus"`);
+- **2026-11-21 — The look comes from Bedrock UI,** the design system shared
+  with TwinKeep, vendored into `src/kit/` by Bedrock UI's
+  `scripts/vendor.mjs --esm`. Bedrock UI is its own private repo,
+  https://github.com/PassiveDesign/bedrockui. Don't edit `src/kit/`;
+  change Bedrock UI and copy it in again. `App.css` holds only MoneyPenny's own
+  layout and uses Bedrock UI's tokens (`--bg --pane --text --muted --accent
+  --bad …`), never raw colours. MoneyPenny's accent is **gold** (`data-app="moneypenny"`);
   warnings are orange and faults red, the same in every PassiveDesign app.
-  Rules in Passive UI's `GUIDE.md`; the main one: colour means attention.
+  Rules in Bedrock UI's `GUIDE.md`; the main one: colour means attention.
 - **2026-11-21 — Negative amounts are not red.** A debt is not an alarm: they
   show in plain ink with a minus sign. The `negative` class stays (tests pin
   it) but carries no colour. Red is for faults (errors, failed imports).
 - **2026-11-21 — Light or dark follows the system** (`src/lib/theme.ts` sets
   `<html data-mode>`); a preference in Settings can come later.
-- **2026-11-21 — Shell is a top bar with tabs and a status bar** (Passive
+- **2026-11-21 — Shell is a top bar with tabs and a status bar** (Bedrock
   UI's), not a sidebar: `src/shell/TopBar.tsx`, `StatusBar.tsx`. Pages are
   still registered in `src/shell/pages.ts`; their icons are no longer shown.
 

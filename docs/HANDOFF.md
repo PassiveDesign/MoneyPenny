@@ -6,9 +6,9 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## Current state
 
-- **Design language adopted (branch `design/passive-ui`, PR open):** Plutus
-  now looks like PassiveSync via **Passive UI** (repo
-  `PassiveDesign/passive-ui`), vendored in `src/kit/`
+- **Design language adopted (branch `design/bedrockui`, PR open):** MoneyPenny
+  now looks like TwinKeep via **Bedrock UI** (repo
+  `PassiveDesign/bedrockui`), vendored in `src/kit/`
   (tokens, IBM Plex Sans + JetBrains Mono, shared components, timeline
   module). Gold accent; light/dark follows the system (`src/lib/theme.ts`).
   Shell is a top bar with tabs + Lock (`src/shell/TopBar.tsx`) and a status
@@ -46,7 +46,7 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 - **Valuations for valued accounts (M5b).** Migration 0011 adds `valuations`
   (one row per account per day, `UNIQUE (account_id, date)`); core module
-  `plutus_core::valuations` with `ValuationInput`, `add` (upserts on the same
+  `moneypenny_core::valuations` with `ValuationInput`, `add` (upserts on the same
   date), `update` (conflicts instead of overwriting another day), `list`,
   `latest_per_account`. `accounts::balances` now returns the latest valuation
   for super/shares/investment/property, falling back to the opening balance
@@ -55,7 +55,7 @@ Rewritten at the end of every session. Read after AGENTS.md.
   `ValuationForm` — history plus an add/edit form with the latest figure
   pre-filled. Version bumped to 0.10.0. Tests: 151 core, 21 shell, 165 UI.
 
-- **Generic CSV import + presets done.** `plutus-core::import::generic`
+- **Generic CSV import + presets done.** `moneypenny-core::import::generic`
   (`headers`, `shape`, `guess_mapping`, `validate`, `parse`) and
   `import::presets` (list/save/delete, migration 0010); commands `import_shape`,
   `preview_generic_import`, `list_import_presets`, `save_import_preset`,
@@ -65,16 +65,16 @@ Rewritten at the end of every session. Read after AGENTS.md.
   optional payee/balance) that can be saved as a named preset. 143 core,
   20 shell, 161 UI tests.
 
-- **M7 CSV export done.** `plutus-core::export` writes the transactions matching the filters to `exports/transactions-<stamp>.csv` (plain text, signed amounts, oldest first). Command `export_transactions`; "Export CSV" button on the Transactions page. 130 core tests (5 new), 157 UI tests (4 new); checked in the browser preview. `errorMessage` now returns the message for plain `Error` objects instead of "Error: …".
+- **M7 CSV export done.** `moneypenny-core::export` writes the transactions matching the filters to `exports/transactions-<stamp>.csv` (plain text, signed amounts, oldest first). Command `export_transactions`; "Export CSV" button on the Transactions page. 130 core tests (5 new), 157 UI tests (4 new); checked in the browser preview. `errorMessage` now returns the message for plain `Error` objects instead of "Error: …".
 - **v0.7.0 built as a draft release** (run 44894810100, both platforms green):
-  `Plutus_0.7.0_x64-setup.exe` 3.5 MB, `.msi` 4.7 MB, `.AppImage` 79.8 MB,
+  `MoneyPenny_0.7.0_x64-setup.exe` 3.5 MB, `.msi` 4.7 MB, `.AppImage` 79.8 MB,
   `.deb` 5.2 MB, `.rpm` 5.2 MB. CI 44894354054: 125 core, 17 shell, 153 UI
   tests. Awaiting the owner's smoke test; publish with
   `gh release edit v0.7.0 --draft=false --latest` once it passes.
 - **M7 backup/restore done** (commit `1f23523` and earlier): copies are byte
   copies of the encrypted database kept beside it (newest 10); Settings has
   Back up now / Restore with a confirmation; restore leaves
-  `plutus.db.before-restore` behind. Core `backup` module + 4 commands.
+  `moneypenny.db.before-restore` behind. Core `backup` module + 4 commands.
   The shell crate has no `chrono`; core supplies the timestamp
   (`backup_now()`; `backup_at()` for tests). Core compiles here; the shell
   only in CI, so shell-only mistakes surface in CI.
@@ -105,11 +105,11 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 - The dev host now HAS the GTK/WebKit dev packages (webkit2gtk-4.1, gtk+-3.0
   and libsoup-3.0 all resolve in pkg-config), so the Tauri shell crate can be
-  checked locally: `cd src-tauri && cargo clippy -p plutus --all-targets -- -D
+  checked locally: `cd src-tauri && cargo clippy -p moneypenny --all-targets -- -D
   warnings`. The first run builds Tauri and is slow, but it catches
   shell-only mistakes before they cost a CI round trip. `cargo test -p
-  plutus-core` stays the fast inner loop.
-- Cold `plutus-core` build takes ~80s (SQLCipher + vendored OpenSSL).
+  moneypenny-core` stays the fast inner loop.
+- Cold `moneypenny-core` build takes ~80s (SQLCipher + vendored OpenSSL).
 - **Vitest needs Node 22+.** The system Node is 20.19, and jsdom 31 pulls
   undici 8 which fails on Node 20 (`reading 'toString'`/forks pool errors).
   Run the UI tests with a newer Node on PATH:
@@ -123,7 +123,7 @@ Rewritten at the end of every session. Read after AGENTS.md.
   Windows installers (NSIS + MSI) are built at release time; a Tauri Windows
   build cannot be cross-compiled from Linux.
 - A self-hosted runner was registered on the dev host
-  (`~/actions-runner-plutus`, name `plutus-local`) while the account's Actions
+  (`~/actions-runner-moneypenny`, name `moneypenny-local`) while the account's Actions
   spending limit blocked hosted runners. It has been **stopped and
   deregistered** — the directory can be deleted.
 - The old `WINDOWS_CI` repository variable is no longer read by any workflow.
