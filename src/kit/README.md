@@ -1,6 +1,6 @@
 # Bedrock UI 0.1.0
 
-Copied from Bedrock UI (https://github.com/PassiveDesign/bedrockui) by
+Copied from Bedrock UI (https://github.com/PassiveDesign/BedrockUI) by
 its `scripts/vendor.mjs`. Do not edit these files here: change Bedrock UI,
 then copy it in again, so every app stays on the same design language.
 
