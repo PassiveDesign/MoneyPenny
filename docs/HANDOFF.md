@@ -22,6 +22,12 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ### Newest first
 
+- **Single-instance guard.** A second launch now exits silently, before the
+  rename migration and before any window; the app does not start if the lock
+  can't be taken. See DECISIONS 2026-12-22. Not run: two real app launches (no
+  display), anything on Windows, and CI (not pushed). Tests: 180 core, 24 shell,
+  184 UI.
+
 - **Critical and High review fixes (C1, H1–H4).** OFX rows are ticked by
   `import_key`; the pre-rename migration runs before the window opens, with a
   dismissible notice when old data is left beside current data; backups are

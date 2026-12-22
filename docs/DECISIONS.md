@@ -270,3 +270,11 @@ Short, dated entries. Future sessions follow these without re-deciding.
   valuation up to each month end; before the first one they use opening balance
   plus transactions, which is what the dashboard already does and refines the
   2026-11-22 entry.
+
+- **2026-12-22 — One running instance.** The app holds a standard-library file
+  lock on `<app data dir>.lock`, beside the data folder, from before the rename
+  migration until it exits. A second launch exits silently. If the lock can't be
+  taken, the app does not start. A lock file rather than the Tauri
+  single-instance plugin: no new dependency, and on Linux the plugin runs
+  unguarded without a D-Bus session bus. The backup and restore refusal stays as
+  a second layer. This replaces "no single-instance guard" in the previous entry.
