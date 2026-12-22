@@ -2,15 +2,16 @@
 //!
 //! A backup is a byte-for-byte copy of the SQLCipher file, so it stays
 //! encrypted under the same password and opens on any machine. Copies are kept
-//! in a `backups/` folder beside the database and named by timestamp, so they
-//! sort newest-first as plain strings.
+//! in a `backups/` folder beside the database and named by timestamp. They are
+//! ordered by that timestamp, not the whole name: backups made before the
+//! rename carry another prefix.
 //!
 //! Restoring replaces the live database with a copy. The current file is kept
 //! as `moneypenny.db.before-restore` so an unwanted restore can be undone by hand.
 
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Local, SecondsFormat};
+use chrono::{DateTime, Local, NaiveDateTime, SecondsFormat};
 use serde::Serialize;
 
 use crate::db::DbError;
@@ -39,6 +40,21 @@ pub fn dir_in(data_dir: &Path) -> PathBuf {
     data_dir.join(BACKUP_DIR)
 }
 
+/// When a backup was taken: the `YYYYMMDD-HHMMSS` ending its name, whatever
+/// the prefix (backups made before the rename keep theirs). Files named any
+/// other way fall back to their modified time.
+fn taken_at(path: &Path) -> NaiveDateTime {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .and_then(|s| s.get(s.len().checked_sub(15)?..))
+        .and_then(|s| NaiveDateTime::parse_from_str(s, "%Y%m%d-%H%M%S").ok())
+        .or_else(|| {
+            let modified = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
+            Some(DateTime::<Local>::from(modified).naive_local())
+        })
+        .unwrap_or_default()
+}
+
 /// Copy the database into the backups folder, named with the current time.
 pub fn backup_now(vault: &mut Vault, data_dir: &Path) -> Result<BackupFile, DbError> {
     backup_at(vault, data_dir, Local::now())
@@ -58,7 +74,7 @@ pub fn backup_at(
     let name = format!("moneypenny-{}.db", now.format("%Y%m%d-%H%M%S"));
     let dest = dir.join(&name);
     let bytes = vault.copy_to(&dest)?;
-    prune(&dir, KEEP_BACKUPS)?;
+    prune(&dir, KEEP_BACKUPS, &dest)?;
     Ok(BackupFile {
         name,
         path: dest.display().to_string(),
@@ -101,24 +117,25 @@ pub fn list(data_dir: &Path) -> Result<Vec<BackupFile>, DbError> {
             modified,
         });
     }
-    out.sort_by(|a, b| b.name.cmp(&a.name));
+    out.sort_by_cached_key(|f| std::cmp::Reverse((taken_at(Path::new(&f.path)), f.name.clone())));
     Ok(out)
 }
 
 /// Delete all but the newest `keep` copies. Returns how many were removed.
-pub fn prune(dir: &Path, keep: usize) -> Result<usize, DbError> {
+/// `written`, the copy just made, is never deleted and counts towards `keep`.
+pub fn prune(dir: &Path, keep: usize, written: &Path) -> Result<usize, DbError> {
     let mut names: Vec<PathBuf> = Vec::new();
     if dir.is_dir() {
         for entry in std::fs::read_dir(dir)? {
             let path = entry?.path();
-            if path.extension().and_then(|e| e.to_str()) == Some("db") {
+            if path != written && path.extension().and_then(|e| e.to_str()) == Some("db") {
                 names.push(path);
             }
         }
     }
-    names.sort();
+    names.sort_by_cached_key(|p| (taken_at(p), p.clone()));
     let mut removed = 0;
-    while names.len() > keep {
+    while names.len() + 1 > keep {
         let oldest = names.remove(0);
         std::fs::remove_file(&oldest)?;
         removed += 1;
@@ -309,5 +326,30 @@ mod tests {
             restore(&mut vault, dir.path(), &file.name),
             Err(DbError::Locked)
         ));
+    }
+
+    #[test]
+    fn a_new_backup_survives_older_ones_with_another_prefix() {
+        let (dir, mut vault) = setup();
+        let folder = dir_in(dir.path());
+        std::fs::create_dir_all(&folder).unwrap();
+        let legacy = crate::db::legacy_data::legacy_db_file_name();
+        let prefix = legacy.trim_end_matches(".db");
+        let old = |day: u32| folder.join(format!("{prefix}-202611{day:02}-090000.db"));
+        for day in 11..=20 {
+            std::fs::write(old(day), b"old").unwrap();
+        }
+
+        let file = backup_at(&mut vault, dir.path(), when(21, 9)).unwrap();
+        assert!(Path::new(&file.path).is_file(), "the new backup was pruned");
+        let files = list(dir.path()).unwrap();
+        assert_eq!(files.len(), KEEP_BACKUPS);
+        assert_eq!(files[0].name, file.name);
+        assert!(!old(11).exists(), "the oldest goes first");
+
+        // Even with the clock set back, the file just written is kept.
+        let early = backup_at(&mut vault, dir.path(), when(2, 9)).unwrap();
+        assert!(Path::new(&early.path).is_file());
+        assert_eq!(list(dir.path()).unwrap().len(), KEEP_BACKUPS);
     }
 }
