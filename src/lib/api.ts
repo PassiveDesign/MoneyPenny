@@ -432,6 +432,9 @@ export const api = {
   backupFolder: () => invoke<string>("backup_folder"),
   /** Replace all data with the named copy. The app stays unlocked. */
   restoreBackup: (name: string) => invoke<void>("restore_backup", { name }),
+  /** Path of pre-rename data still on disk, or null once dismissed. */
+  legacyDataNotice: () => invoke<string | null>("legacy_data_notice"),
+  dismissLegacyDataNotice: () => invoke<void>("dismiss_legacy_data_notice"),
   updateTransfer: (id: number, input: TransferInput) =>
     invoke<Transfer>("update_transfer", { id, input }),
 };

@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use moneypenny_core::db::legacy_data;
 use moneypenny_core::{
     Account, AccountInput, BackupFile, Category, CategoryGroup, CategoryInput, Database, DbError,
     ExportedFile, GroupInput, LedgerRow, MIN_PASSWORD_CHARS, Money, MoneyError, Transaction,
@@ -634,6 +635,23 @@ async fn restore_backup(state: State<'_, AppState>, name: String) -> CmdResult<(
     with_vault(&state.vault, move |v| backup::restore(v, &dir, &name)).await
 }
 
+/// Where pre-rename data is still on disk, until the user dismisses the notice.
+#[tauri::command]
+async fn legacy_data_notice(state: State<'_, AppState>) -> CmdResult<Option<String>> {
+    let dir = state.data_dir.clone();
+    with_db(&state.vault, move |db| {
+        let old = legacy_data::leftover_notice(db, &dir)?;
+        Ok(old.map(|p| p.display().to_string()))
+    })
+    .await
+}
+
+/// Stop showing the old-data notice.
+#[tauri::command]
+async fn dismiss_legacy_data_notice(state: State<'_, AppState>) -> CmdResult<()> {
+    with_db(&state.vault, legacy_data::dismiss_leftover_notice).await
+}
+
 /// Write the transactions matching `query` to a CSV file in the exports folder.
 #[tauri::command]
 async fn export_transactions(
@@ -656,7 +674,7 @@ fn prepare_state(data_dir: std::path::PathBuf) -> AppState {
     // Before anything can open the database: a renamed build keeps its data in
     // a directory named after the new identifier, so move the pre-rename
     // directory into place on first launch.
-    match moneypenny_core::db::legacy_data::migrate_app_data_dir(&data_dir) {
+    match legacy_data::migrate_app_data_dir(&data_dir) {
         Ok(outcome) if outcome.migrated => eprintln!(
             "migrated pre-rename app data into {}{}",
             data_dir.display(),
@@ -740,7 +758,9 @@ pub fn run() {
             backup_now,
             list_backups,
             backup_folder,
-            restore_backup
+            restore_backup,
+            legacy_data_notice,
+            dismiss_legacy_data_notice
         ])
         .build(tauri::generate_context!())
         .expect("error while building MoneyPenny");

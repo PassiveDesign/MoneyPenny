@@ -10,6 +10,7 @@ import { SettingsPage } from "../pages/SettingsPage";
 import { TransactionsPage } from "../pages/TransactionsPage";
 import { useIdleLock } from "../lib/useIdleLock";
 import { usePageShortcuts } from "../lib/usePageShortcuts";
+import { LegacyDataNotice } from "./LegacyDataNotice";
 import { ALL_PAGES, pageById, PageId } from "./pages";
 import { StatusBar } from "./StatusBar";
 import { TopBar } from "./TopBar";
@@ -72,6 +73,7 @@ export function AppShell({ version, minPasswordChars, onLock }: Props) {
         <header className="page-header">
           <h1>{page.label}</h1>
         </header>
+        <LegacyDataNotice />
         <section className="page-body" key={dataVersion}>
           {/* Real pages replace the placeholder here as roadmap tasks land. */}
           {current === "dashboard" ? (

@@ -132,6 +132,8 @@ label.check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-
 .warning { background: color-mix(in oklab, var(--warn) 11%, var(--bg)); color: var(--text); border-radius: var(--r); padding: 10px 12px; font-size: var(--fs-s); }
 .warning strong { color: color-mix(in oklab, var(--warn) 80%, var(--text)); }
 
+.legacy-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 32px 0; }
+
 /* ---- Buttons: Bedrock UI's, by MoneyPenny's variant names ---- */
 
 button:disabled { cursor: not-allowed; }

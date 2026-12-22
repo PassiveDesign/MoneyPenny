@@ -20,11 +20,16 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use super::{Database, DbError};
+
 /// Directory name the app-data folder carried before the rename, base64-encoded.
 const LEGACY_DATA_DIR_B64: &str = "Y29tLnBhc3NpdmVkZXNpZ24ucGx1dHVz";
 
 /// Database file name carried before the rename, base64-encoded.
 const LEGACY_DB_FILE_B64: &str = "cGx1dHVzLmRi";
+
+/// `meta` key set once the user has dismissed the old-data notice.
+const NOTICE_DISMISSED_KEY: &str = "legacy_data_notice_dismissed";
 
 /// What a migration attempt did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +71,34 @@ pub fn migrate_app_data_dir(new_dir: &Path) -> io::Result<MigrationOutcome> {
     };
     let old = parent.join(legacy_data_dir_name());
     migrate_legacy_data_dir(&old, new_dir)
+}
+
+/// Where pre-rename data still sits beside `data_dir`, unless the user has
+/// already dismissed the notice about it. When both directories exist the
+/// migration leaves the old one alone, so this is how the user learns of it.
+pub fn leftover_notice(db: &Database, data_dir: &Path) -> Result<Option<PathBuf>, DbError> {
+    let Some(parent) = data_dir.parent() else {
+        return Ok(None);
+    };
+    let old = parent.join(legacy_data_dir_name());
+    if !old.is_dir() {
+        return Ok(None);
+    }
+    let dismissed: bool = db.conn().query_row(
+        "SELECT EXISTS (SELECT 1 FROM meta WHERE key = ?1)",
+        [NOTICE_DISMISSED_KEY],
+        |r| r.get(0),
+    )?;
+    Ok((!dismissed).then_some(old))
+}
+
+/// Stop [`leftover_notice`] reporting. Stored in the database's `meta` table.
+pub fn dismiss_leftover_notice(db: &Database) -> Result<(), DbError> {
+    db.conn().execute(
+        "INSERT OR IGNORE INTO meta (key, value) VALUES (?1, '1')",
+        [NOTICE_DISMISSED_KEY],
+    )?;
+    Ok(())
 }
 
 /// Whether `dir` holds MoneyPenny data, as opposed to only the files the
@@ -429,5 +462,36 @@ mod tests {
             fs::read(old.join(legacy_db_file_name())).unwrap(),
             b"legacy-db-bytes"
         );
+    }
+
+    #[test]
+    fn leftover_notice_shows_until_dismissed() {
+        let root = tempfile::tempdir().unwrap();
+        let (old, new) = seed_legacy(root.path());
+        fs::create_dir_all(&new).unwrap();
+        let pw = "correct horse battery";
+        let db = Database::create(&Database::path_in(&new), pw).unwrap();
+        assert!(!migrate_legacy_data_dir(&old, &new).unwrap().migrated);
+
+        assert_eq!(leftover_notice(&db, &new).unwrap(), Some(old.clone()));
+
+        dismiss_leftover_notice(&db).unwrap();
+        dismiss_leftover_notice(&db).unwrap();
+        assert_eq!(leftover_notice(&db, &new).unwrap(), None);
+        // Still dismissed after a restart, with both directories in place.
+        drop(db);
+        let db = Database::open(&Database::path_in(&new), pw).unwrap();
+        assert_eq!(leftover_notice(&db, &new).unwrap(), None);
+        assert!(old.join(legacy_db_file_name()).is_file());
+    }
+
+    #[test]
+    fn no_leftover_notice_without_a_legacy_dir() {
+        let root = tempfile::tempdir().unwrap();
+        let new = root.path().join(NEW_DIR_NAME);
+        fs::create_dir_all(&new).unwrap();
+        let db = Database::create(&Database::path_in(&new), "correct horse battery").unwrap();
+
+        assert_eq!(leftover_notice(&db, &new).unwrap(), None);
     }
 }
