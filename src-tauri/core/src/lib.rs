@@ -10,6 +10,7 @@ pub mod categories;
 pub mod db;
 pub mod export;
 pub mod import;
+pub mod instance_lock;
 pub mod money;
 pub mod reports;
 pub mod rules;

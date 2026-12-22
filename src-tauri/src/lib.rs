@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use moneypenny_core::db::legacy_data;
+use moneypenny_core::instance_lock::InstanceLock;
 use moneypenny_core::{
     Account, AccountInput, BackupFile, Category, CategoryGroup, CategoryInput, Database, DbError,
     ExportedFile, GroupInput, LedgerRow, MIN_PASSWORD_CHARS, Money, MoneyError, Transaction,
@@ -696,6 +697,22 @@ fn prepare_state(data_dir: std::path::PathBuf) -> AppState {
     }
 }
 
+/// Take the instance lock, prepare the app's data, then hand over to `open`,
+/// which shows the window and runs until the app closes. The real `open` exits
+/// the process rather than returning, so put nothing after it that must run.
+///
+/// If another instance holds the lock this returns without calling `open`, so
+/// a second launch touches no data and shows no window. The lock comes before
+/// the migration so that two instances can never migrate at once.
+fn launch(data_dir: std::path::PathBuf, open: impl FnOnce(AppState)) -> std::io::Result<()> {
+    // Named, not `_`: it must be held for as long as `open` runs.
+    let Some(_lock) = InstanceLock::acquire(&data_dir)? else {
+        return Ok(());
+    };
+    open(prepare_state(data_dir));
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
@@ -764,13 +781,19 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("error while building MoneyPenny");
-    // `build` creates no windows; `run` does. Keep the migration between them.
+    // `build` creates no windows; `run` does. Keep the lock and the migration between them.
     let data_dir = app
         .path()
         .app_data_dir()
         .expect("no app data directory on this system");
-    app.manage(prepare_state(data_dir));
-    app.run(|_, _| {});
+    let started = launch(data_dir, move |state| {
+        app.manage(state);
+        app.run(|_, _| {});
+    });
+    if let Err(e) = started {
+        eprintln!("MoneyPenny did not start: could not take the instance lock: {e}");
+        std::process::exit(1);
+    }
 }
 
 #[cfg(test)]
@@ -1414,5 +1437,63 @@ mod tests {
         let state = prepare_state(new);
 
         assert_eq!(guard(&state.vault).status().as_str(), "locked");
+    }
+
+    #[test]
+    fn second_launch_opens_no_window_and_cannot_back_up_or_restore() {
+        const PW: &str = "long enough pw";
+        let root = tempfile::tempdir().unwrap();
+        let data_dir = root.path().join("com.passivedesign.moneypenny");
+        let mut first_opened = false;
+        let (mut window, mut backed_up, mut restored) = (false, false, false);
+
+        launch(data_dir.clone(), |first| {
+            first_opened = true;
+            let older = {
+                let mut v = guard(&first.vault);
+                v.create(PW).unwrap();
+                let older = backup::backup_now(&mut v, &first.data_dir).unwrap();
+                // A locked window holds no database connection, so the refusal
+                // inside backup and restore cannot see it.
+                v.lock();
+                older
+            };
+
+            launch(data_dir.clone(), |second| {
+                window = true;
+                let mut v = guard(&second.vault);
+                v.unlock(PW).unwrap();
+                backed_up = backup::backup_now(&mut v, &second.data_dir).is_ok();
+                restored = backup::restore(&mut v, &second.data_dir, &older.name).is_ok();
+            })
+            .unwrap();
+
+            // The first instance carries on as before.
+            let mut v = guard(&first.vault);
+            v.unlock(PW).unwrap();
+            backup::backup_now(&mut v, &first.data_dir).unwrap();
+        })
+        .unwrap();
+
+        assert!(first_opened);
+        assert_eq!(
+            (window, backed_up, restored),
+            (false, false, false),
+            "second launch: (opened a window, backed up, restored)"
+        );
+    }
+
+    #[test]
+    fn launch_does_not_start_without_the_lock() {
+        let root = tempfile::tempdir().unwrap();
+        let data_dir = root.path().join("com.passivedesign.moneypenny");
+        // A folder where the lock file belongs makes it impossible to open.
+        std::fs::create_dir(root.path().join("com.passivedesign.moneypenny.lock")).unwrap();
+        let mut opened = false;
+
+        let result = launch(data_dir, |_| opened = true);
+
+        assert!(result.is_err());
+        assert!(!opened);
     }
 }
