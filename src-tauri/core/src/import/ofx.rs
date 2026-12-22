@@ -40,7 +40,7 @@ pub fn parse(text: &str) -> Result<Vec<ParsedRow>, DbError> {
         match tag.as_str() {
             "STMTTRN" => {
                 if in_transaction {
-                    rows.push(transaction(&fields, at_line)?);
+                    rows.push(transaction(&fields, line)?);
                 }
                 fields.clear();
                 in_transaction = true;
@@ -90,6 +90,9 @@ fn leaves(text: &str) -> Vec<(String, String, usize)> {
         if !tag.is_empty() && !tag.starts_with('/') && !tag.starts_with('?') {
             out.push((tag, value, line));
         }
+        // Count what this tag and its value consumed, so the next tag starts on
+        // its own line.
+        line += text[open..value_end].matches('\n').count();
         pos = value_end;
     }
     out
@@ -225,5 +228,15 @@ mod tests {
         assert_eq!(parse_date("20260115120000[+11:EST]"), Some(d));
         assert_eq!(parse_date("2026-01-15"), Some(d));
         assert_eq!(parse_date("nope"), None);
+    }
+
+    #[test]
+    fn rows_and_errors_carry_their_own_line() {
+        let lines: Vec<_> = parse(SGML).unwrap().iter().map(|r| r.line).collect();
+        assert_eq!(lines, [13, 21]);
+        // The first record's error names its line, not the next record's.
+        let no_amount = SGML.replace("<TRNAMT>-45.90\r\n", "");
+        let err = parse(&no_amount).unwrap_err().to_string();
+        assert!(err.starts_with("Line 13:"), "{err}");
     }
 }

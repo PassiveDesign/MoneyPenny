@@ -435,4 +435,24 @@ describe("ImportPage", () => {
     expect(m.previewQifImport).toHaveBeenCalledWith(2, qif, "dmy");
     expect(await screen.findByText(/1 new/)).toBeInTheDocument();
   });
+
+  it("keeps OFX rows separate when they share a line number", async () => {
+    m.previewOfxImport.mockResolvedValue(
+      preview({
+        rows: [
+          { ...row(1, "new", "Corner Bakery", -650), import_key: "a" },
+          { ...row(1, "possible_match", "Fresh Mart", -8_430), import_key: "b" },
+          { ...row(1, "before_opening", "Old Shop", -500), import_key: "c" },
+        ],
+      }),
+    );
+    const { user } = renderPage();
+    await screen.findByLabelText("Import into");
+    await upload(user, "OFXHEADER:100\n<OFX></OFX>", "statement.ofx");
+    expect(await screen.findByRole("checkbox", { name: /Corner Bakery/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Fresh Mart/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Old Shop/ })).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Import 1 transaction" }));
+    expect(m.commitImport.mock.calls[0][1].map((r) => r.import_key)).toEqual(["a"]);
+  });
 });

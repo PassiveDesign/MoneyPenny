@@ -110,7 +110,7 @@ export function ImportPage({ onViewTransactions }: Props) {
   const [accountId, setAccountId] = useState<number | null>(null);
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
-  const [ticked, setTicked] = useState<Set<number>>(new Set());
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [fileError, setFileError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ accountId: number; imported: number; skipped: number } | null>(null);
@@ -147,7 +147,7 @@ export function ImportPage({ onViewTransactions }: Props) {
     try {
       const p = await api.previewStatementImport(acct, f.text);
       setPreview(p);
-      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.line)));
+      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.import_key)));
     } catch (e) {
       const { field, general } = splitError(e);
       setPreview(null);
@@ -164,7 +164,7 @@ export function ImportPage({ onViewTransactions }: Props) {
     try {
       const p = await api.previewGenericImport(acct, f.text, m);
       setPreview(p);
-      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.line)));
+      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.import_key)));
     } catch (e) {
       const { field, general } = splitError(e);
       setPreview(null);
@@ -182,7 +182,7 @@ export function ImportPage({ onViewTransactions }: Props) {
     try {
       const p = await api.previewOfxImport(acct, f.text);
       setPreview(p);
-      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.line)));
+      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.import_key)));
     } catch (e) {
       const { field, general } = splitError(e);
       setPreview(null);
@@ -198,7 +198,7 @@ export function ImportPage({ onViewTransactions }: Props) {
     try {
       const p = await api.previewQifImport(acct, f.text, format);
       setPreview(p);
-      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.line)));
+      setTicked(new Set(p.rows.filter((r) => r.status === "new").map((r) => r.import_key)));
     } catch (e) {
       const { field, general } = splitError(e);
       setPreview(null);
@@ -336,11 +336,11 @@ export function ImportPage({ onViewTransactions }: Props) {
     void runGenericPreview(accountId, file, mapping);
   }
 
-  function toggle(line: number) {
+  function toggle(key: string) {
     setTicked((prev) => {
       const next = new Set(prev);
-      if (next.has(line)) next.delete(line);
-      else next.add(line);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   }
@@ -360,7 +360,7 @@ export function ImportPage({ onViewTransactions }: Props) {
 
   async function doImport() {
     if (!preview || busy) return;
-    const rows = preview.rows.filter((r) => r.status !== "duplicate" && ticked.has(r.line)).map(toImportRow);
+    const rows = preview.rows.filter((r) => r.status !== "duplicate" && ticked.has(r.import_key)).map(toImportRow);
     if (rows.length === 0) return;
     setBusy(true);
     try {
@@ -385,7 +385,7 @@ export function ImportPage({ onViewTransactions }: Props) {
   }, [preview]);
 
   const catById = useMemo(() => categoryIndex(categories), [categories]);
-  const tickedCount = (preview?.rows ?? []).filter((r) => r.status !== "duplicate" && ticked.has(r.line)).length;
+  const tickedCount = (preview?.rows ?? []).filter((r) => r.status !== "duplicate" && ticked.has(r.import_key)).length;
   const accountName = accounts?.find((a) => a.id === (done?.accountId ?? accountId))?.name ?? "";
 
   if (loadError) {
@@ -409,9 +409,9 @@ export function ImportPage({ onViewTransactions }: Props) {
         <input
           type="checkbox"
           aria-label={`Import line ${r.line}: ${r.payee ?? r.description}`}
-          checked={r.status !== "duplicate" && ticked.has(r.line)}
+          checked={r.status !== "duplicate" && ticked.has(r.import_key)}
           disabled={r.status === "duplicate" || busy}
-          onChange={() => toggle(r.line)}
+          onChange={() => toggle(r.import_key)}
         />
       ),
     },
@@ -778,7 +778,7 @@ export function ImportPage({ onViewTransactions }: Props) {
           <DataTable
             columns={columns}
             rows={preview.rows}
-            rowKey={(r) => r.line}
+            rowKey={(r) => r.import_key}
             caption="Rows in the bank file"
             rowClassName={(r) => (r.status === "duplicate" ? "archived" : undefined)}
           />
