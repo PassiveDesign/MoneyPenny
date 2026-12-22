@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 use rusqlite::params;
 use serde::Serialize;
 
-use crate::accounts;
+use crate::accounts::{self, AccountKind};
 use crate::budgets::{self, Month};
 use crate::db::{Database, DbError};
 use crate::money::Money;
@@ -177,18 +177,20 @@ fn months_between(from: Month, to: Month) -> Result<Vec<Month>, DbError> {
 
 /// Net worth at the end of each month: for every account open by then,
 /// opening balance + transactions from its opening date up to month end.
+/// Valued kinds use their latest valuation up to month end instead, once
+/// they have one.
 fn net_worth_by_month(db: &Database, months: &[Month]) -> Result<Vec<Money>, DbError> {
-    // (account, opening date, opening cents)
-    let accts: Vec<(i64, NaiveDate, i64)> = {
+    // (account, kind, opening date, opening cents)
+    let accts: Vec<(i64, String, NaiveDate, i64)> = {
         let mut stmt = db
             .conn()
-            .prepare("SELECT id, opening_date, opening_balance_cents FROM accounts")?;
-        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .prepare("SELECT id, kind, opening_date, opening_balance_cents FROM accounts")?;
+        stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
             .collect::<Result<_, _>>()?
     };
     let last_end = months.last().map(|m| m.next().first_day());
     let mut out = vec![0i64; months.len()];
-    for (id, opened, opening) in accts {
+    for (id, kind, opened, opening) in accts {
         // Movements per month from the opening date (dates before it are in
         // the opening balance).
         let mut stmt = db.conn().prepare(
@@ -200,16 +202,37 @@ fn net_worth_by_month(db: &Database, months: &[Month]) -> Result<Vec<Money>, DbE
                 Ok((r.get(0)?, r.get(1)?))
             })?
             .collect::<Result<_, _>>()?;
+        // Valued kinds are carried at their latest valuation, as in
+        // `accounts::balances`; until the first one, the computed balance stands.
+        let valued = AccountKind::parse(&kind).is_some_and(|k| k.is_valued());
+        let values: Vec<(NaiveDate, i64)> = if valued {
+            let mut stmt = db.conn().prepare(
+                "SELECT date, value_cents FROM valuations \
+                 WHERE account_id = ?1 AND date < ?2 ORDER BY date",
+            )?;
+            stmt.query_map(params![id, last_end], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<Result<_, _>>()?
+        } else {
+            Vec::new()
+        };
         let mut running = opening;
         let mut k = 0;
+        let (mut v, mut valuation) = (0, None);
         for (i, m) in months.iter().enumerate() {
             let key = m.to_string();
             while k < moves.len() && moves[k].0 <= key {
                 running = running.checked_add(moves[k].1).ok_or_else(overflow)?;
                 k += 1;
             }
-            if opened < m.next().first_day() {
-                out[i] = out[i].checked_add(running).ok_or_else(overflow)?;
+            let month_end = m.next().first_day();
+            while v < values.len() && values[v].0 < month_end {
+                valuation = Some(values[v].1);
+                v += 1;
+            }
+            if opened < month_end {
+                out[i] = out[i]
+                    .checked_add(valuation.unwrap_or(running))
+                    .ok_or_else(overflow)?;
             }
         }
     }
@@ -505,5 +528,34 @@ mod tests {
         assert_eq!(v["month"], "2026-11");
         assert_eq!(v["net_worth"]["assets"], 93_000);
         assert_eq!(v["top_spending"][0]["spent"], 7_000);
+    }
+
+    #[test]
+    fn report_net_worth_uses_valuations() {
+        let (_d, db) = setup();
+        let s = account(&db, "Super", AccountKind::Super, 1_000_000);
+        tx(&db, s, "2026-09-05", 50_000, None);
+        for (date, cents) in [("2026-10-31", 9_000_000), ("2026-11-20", 9_100_000)] {
+            crate::valuations::add(
+                &db,
+                s,
+                &crate::valuations::ValuationInput {
+                    date: d(date),
+                    value: Money::from_cents(cents),
+                    note: None,
+                },
+            )
+            .unwrap();
+        }
+        let r = report(&db, "2026-08".parse().unwrap(), "2026-12".parse().unwrap()).unwrap();
+        let worth: Vec<_> = r.months.iter().map(|m| m.net_worth.cents()).collect();
+        assert_eq!(
+            worth,
+            [1_000_000, 1_050_000, 9_000_000, 9_100_000, 9_100_000]
+        );
+        assert_eq!(
+            r.months.last().unwrap().net_worth,
+            net_worth(&db).unwrap().net
+        );
     }
 }
