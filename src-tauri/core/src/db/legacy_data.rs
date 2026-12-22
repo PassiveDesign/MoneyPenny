@@ -2,13 +2,15 @@
 //!
 //! Tauri names the app-data directory after the bundle identifier, so changing
 //! the identifier moves the directory the database, backups and exports live
-//! in. On the first launch of a renamed build the new directory does not exist
-//! yet; if the pre-rename directory does, its contents are copied into a
+//! in. On the first launch of a renamed build the new directory holds no data
+//! yet (on Linux the webview may already have written its own files there); if
+//! the pre-rename directory exists, its contents are copied into a
 //! staging directory beside the new one, verified against the original, and
 //! only then swapped into place. The pre-rename directory is removed last, so
 //! a failure at any earlier step leaves the original data untouched and the
-//! next launch simply retries. Once the new directory holds data the migration
-//! is a no-op, which makes it safe to run on every startup.
+//! next launch simply retries. Once the new directory holds data (a database,
+//! backups or exports; webview files do not count) the migration is a no-op,
+//! which makes it safe to run on every startup.
 //!
 //! The retired names are kept base64-encoded so they never appear in the
 //! working tree.
@@ -66,26 +68,41 @@ pub fn migrate_app_data_dir(new_dir: &Path) -> io::Result<MigrationOutcome> {
     migrate_legacy_data_dir(&old, new_dir)
 }
 
+/// Whether `dir` holds MoneyPenny data, as opposed to only the files the
+/// webview keeps in the same directory on Linux.
+fn holds_app_data(dir: &Path) -> io::Result<bool> {
+    for entry in fs::read_dir(dir)? {
+        let entry = entry?;
+        let path = entry.path();
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let extension = path.extension().and_then(|e| e.to_str());
+        if name.starts_with(super::DB_FILE_NAME)
+            || matches!(extension, Some("db" | "before-restore" | "restore-new"))
+        {
+            return Ok(true);
+        }
+        let data_folder = name == crate::backup::BACKUP_DIR || name == crate::export::EXPORT_DIR;
+        if data_folder && path.is_dir() && fs::read_dir(&path)?.next().is_some() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Move `old` into `new`: copy, verify, swap, then remove the original.
 ///
 /// Returns a no-op outcome without touching anything when `old` is not a
-/// directory, when `new` already holds data, or when `new` is not a directory.
+/// directory, when `new` already holds data (a database, backups or exports;
+/// webview files do not count), or when `new` is not a directory.
 pub fn migrate_legacy_data_dir(old: &Path, new: &Path) -> io::Result<MigrationOutcome> {
     if !old.is_dir() {
         return Ok(MigrationOutcome::none());
     }
 
     // Never clobber data that is already in the new location.
-    let mut remove_empty_new = false;
-    if new.exists() {
-        if !new.is_dir() {
-            return Ok(MigrationOutcome::none());
-        }
-        if fs::read_dir(new)?.next().is_some() {
-            return Ok(MigrationOutcome::none());
-        }
-        // An empty directory from an earlier launch; replaced by the move.
-        remove_empty_new = true;
+    if new.exists() && (!new.is_dir() || holds_app_data(new)?) {
+        return Ok(MigrationOutcome::none());
     }
 
     let Some(file_name) = new.file_name() else {
@@ -109,12 +126,24 @@ pub fn migrate_legacy_data_dir(old: &Path, new: &Path) -> io::Result<MigrationOu
         return Err(error);
     }
 
-    // The swap: staging is a sibling of `new`, so the rename is atomic on one
-    // volume. Everything before this point left `old` untouched.
-    if remove_empty_new {
-        fs::remove_dir(new)?;
+    // The swap: all three directories are siblings, so each rename is atomic on
+    // one volume. What is set aside holds no app data (checked above).
+    let mut aside_name = file_name.to_os_string();
+    aside_name.push(".webview-old");
+    let aside = new.with_file_name(aside_name);
+    if new.exists() {
+        if aside.exists() {
+            fs::remove_dir_all(&aside)?;
+        }
+        fs::rename(new, &aside)?;
     }
-    fs::rename(&staging, new)?;
+    if let Err(error) = fs::rename(&staging, new) {
+        if aside.exists() {
+            let _ = fs::rename(&aside, new);
+        }
+        return Err(error);
+    }
+    let _ = fs::remove_dir_all(&aside);
 
     // Data is safe in `new`; a failure here is not fatal.
     let legacy_left_behind = fs::remove_dir_all(old).is_err();
@@ -360,5 +389,45 @@ mod tests {
         assert!(!staging.exists());
         let db = fs::read(new.join(DB_FILE_NAME)).unwrap();
         assert_eq!(db, b"legacy-db-bytes");
+    }
+
+    #[test]
+    fn migrates_when_new_holds_only_webview_files() {
+        let root = tempfile::tempdir().unwrap();
+        let (old, new) = seed_legacy(root.path());
+        fs::create_dir_all(new.join("WebKitCache")).unwrap();
+        fs::create_dir_all(new.join("storage")).unwrap();
+        fs::write(new.join("hsts-storage.sqlite"), b"webview").unwrap();
+
+        let outcome = migrate_legacy_data_dir(&old, &new).unwrap();
+
+        assert!(outcome.migrated);
+        assert_eq!(
+            fs::read(new.join(DB_FILE_NAME)).unwrap(),
+            b"legacy-db-bytes"
+        );
+        assert!(!old.exists());
+        assert_eq!(
+            fs::read_dir(root.path()).unwrap().count(),
+            1,
+            "nothing left aside"
+        );
+    }
+
+    #[test]
+    fn both_databases_present_leaves_both_untouched() {
+        let root = tempfile::tempdir().unwrap();
+        let (old, new) = seed_legacy(root.path());
+        fs::create_dir_all(&new).unwrap();
+        fs::write(new.join(DB_FILE_NAME), b"current").unwrap();
+
+        let outcome = migrate_legacy_data_dir(&old, &new).unwrap();
+
+        assert!(!outcome.migrated);
+        assert_eq!(fs::read(new.join(DB_FILE_NAME)).unwrap(), b"current");
+        assert_eq!(
+            fs::read(old.join(legacy_db_file_name())).unwrap(),
+            b"legacy-db-bytes"
+        );
     }
 }

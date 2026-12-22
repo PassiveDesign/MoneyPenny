@@ -650,37 +650,38 @@ fn lock_vault(state: State<'_, AppState>) {
     guard(&state.vault).lock();
 }
 
+/// Move pre-rename data into place, then build the state around it. Must run
+/// before any window exists: on Linux the webview writes into this directory.
+fn prepare_state(data_dir: std::path::PathBuf) -> AppState {
+    // Before anything can open the database: a renamed build keeps its data in
+    // a directory named after the new identifier, so move the pre-rename
+    // directory into place on first launch.
+    match moneypenny_core::db::legacy_data::migrate_app_data_dir(&data_dir) {
+        Ok(outcome) if outcome.migrated => eprintln!(
+            "migrated pre-rename app data into {}{}",
+            data_dir.display(),
+            if outcome.legacy_left_behind {
+                " (old folder left behind; remove it by hand)"
+            } else {
+                ""
+            },
+        ),
+        Ok(_) => {}
+        Err(e) => {
+            eprintln!("pre-rename app data migration failed (left in place): {e}");
+        }
+    }
+    let vault = Vault::new(Database::path_in(&data_dir));
+    AppState {
+        vault: Arc::new(Mutex::new(vault)),
+        data_dir,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            let data_dir = app.path().app_data_dir()?;
-            // Before anything can open the database: a renamed build keeps its
-            // data in a directory named after the new identifier, so move the
-            // pre-rename directory into place on first launch.
-            match moneypenny_core::db::legacy_data::migrate_app_data_dir(&data_dir) {
-                Ok(outcome) if outcome.migrated => eprintln!(
-                    "migrated pre-rename app data into {}{}",
-                    data_dir.display(),
-                    if outcome.legacy_left_behind {
-                        " (old folder left behind; remove it by hand)"
-                    } else {
-                        ""
-                    },
-                ),
-                Ok(_) => {}
-                Err(e) => {
-                    eprintln!("pre-rename app data migration failed (left in place): {e}");
-                }
-            }
-            let vault = Vault::new(Database::path_in(&data_dir));
-            app.manage(AppState {
-                vault: Arc::new(Mutex::new(vault)),
-                data_dir,
-            });
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
             app_info,
             vault_status,
@@ -741,8 +742,15 @@ pub fn run() {
             backup_folder,
             restore_backup
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running MoneyPenny");
+        .build(tauri::generate_context!())
+        .expect("error while building MoneyPenny");
+    // `build` creates no windows; `run` does. Keep the migration between them.
+    let data_dir = app
+        .path()
+        .app_data_dir()
+        .expect("no app data directory on this system");
+    app.manage(prepare_state(data_dir));
+    app.run(|_, _| {});
 }
 
 #[cfg(test)]
@@ -1371,5 +1379,20 @@ mod tests {
             .unwrap_err();
             assert_eq!(e.code, "locked");
         });
+    }
+
+    #[test]
+    fn prepare_state_migrates_past_webview_files() {
+        use moneypenny_core::db::legacy_data::{legacy_data_dir_name, legacy_db_file_name};
+        let root = tempfile::tempdir().unwrap();
+        let old = root.path().join(legacy_data_dir_name());
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join(legacy_db_file_name()), b"synthetic").unwrap();
+        let new = root.path().join("com.passivedesign.moneypenny");
+        std::fs::create_dir_all(new.join("WebKitCache")).unwrap();
+
+        let state = prepare_state(new);
+
+        assert_eq!(guard(&state.vault).status().as_str(), "locked");
     }
 }
