@@ -2,7 +2,7 @@
 
 Rewritten at the end of every session. Read after AGENTS.md.
 
-**Last updated:** 2026-11-22
+**Last updated:** 2026-12-22
 
 ## Current state
 
@@ -21,6 +21,14 @@ Rewritten at the end of every session. Read after AGENTS.md.
   D, second item).
 
 ### Newest first
+
+- **Critical and High review fixes (C1, H1–H4).** OFX rows are ticked by
+  `import_key`; the pre-rename migration runs before the window opens, with a
+  dismissible notice when old data is left beside current data; backups are
+  pruned by date; backup and restore refuse while a second window is open;
+  Reports use valuations. See DECISIONS 2026-12-22. Not run: a real app launch
+  (no display) and anything on Windows. Medium, Low and Info findings are still
+  open. Tests: 177 core, 22 shell, 184 UI.
 
 - **v1.0.0 cut (M8 complete).** Version 1.0.0 in `package.json`,
   `package-lock.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.

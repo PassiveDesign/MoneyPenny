@@ -258,3 +258,15 @@ Short, dated entries. Future sessions follow these without re-deciding.
   name stays out of the tree). Old-named backup files keep working: the
   backup listing filters by file extension.
 
+- **2026-12-22 — Critical and High review fixes.** Import rows are identified by
+  `import_key`, never by `line`. The rename migration runs between Tauri's
+  `build` and `run`, before any window exists; "has data" means a database,
+  backups or exports, not webview files. If both databases exist neither is
+  touched, and the owner decided the app says so once: a notice with the old
+  path, dismissed for good through the `legacy_data_notice_dismissed` key in the
+  `meta` table. Backups are ordered by the timestamp in the name, and the one
+  just written is never pruned. Backup and restore refuse while another
+  connection is open (no single-instance guard). Reports use the latest
+  valuation up to each month end; before the first one they use opening balance
+  plus transactions, which is what the dashboard already does and refines the
+  2026-11-22 entry.
