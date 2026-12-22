@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::db::{Database, DbError};
+use crate::db::{Database, DbError, in_use};
 
 /// Minimum length, in characters, for a newly chosen password.
 pub const MIN_PASSWORD_CHARS: usize = 8;
@@ -110,14 +110,24 @@ impl Vault {
 
     /// Copy the database file to `dest`, reopening the vault afterwards.
     ///
-    /// The connection is closed first so the WAL is checkpointed and the file
-    /// on disk is a complete, self-contained snapshot. Returns the number of
-    /// bytes written.
+    /// The connection leaves WAL mode and is closed first, so the file on disk
+    /// is a complete, self-contained snapshot. Refused with a conflict, changing
+    /// nothing, while another connection has the database open. Returns the
+    /// number of bytes written.
     pub fn copy_to(&mut self, dest: &Path) -> Result<u64, DbError> {
         let password = self.password.clone().ok_or(DbError::Locked)?;
         let db = self.db.take().ok_or(DbError::Locked)?;
+        if let Err(e) = db.close_wal() {
+            self.db = Some(db);
+            return Err(e);
+        }
         drop(db);
-        let copied = std::fs::copy(&self.path, dest);
+        // Another instance may have opened the file since.
+        let copied = if has_wal(&self.path) {
+            Err(in_use())
+        } else {
+            std::fs::copy(&self.path, dest).map_err(DbError::Io)
+        };
         match (copied, Database::open(&self.path, &password)) {
             (Ok(bytes), Ok(db)) => {
                 self.db = Some(db);
@@ -125,7 +135,7 @@ impl Vault {
             }
             (Err(e), Ok(db)) => {
                 self.db = Some(db);
-                Err(DbError::Io(e))
+                Err(e)
             }
             (_, Err(e)) => {
                 self.password = None;
@@ -139,7 +149,9 @@ impl Vault {
     /// The candidate is first copied next to the database and opened there, so
     /// a wrong password or a foreign file is rejected without touching the
     /// current data. The old file is kept beside the database as
-    /// `<db>.before-restore` and restored if the swap fails.
+    /// `<db>.before-restore` and restored if the swap fails. Refused with a
+    /// conflict, changing nothing, while another connection has the database
+    /// open.
     pub fn replace_with(&mut self, src: &Path) -> Result<(), DbError> {
         let password = self.password.clone().ok_or(DbError::Locked)?;
         if !src.is_file() {
@@ -152,9 +164,21 @@ impl Vault {
             let _ = std::fs::remove_file(&staging);
             return Err(e);
         }
+        if let Some(db) = &self.db
+            && let Err(e) = db.close_wal()
+        {
+            let _ = std::fs::remove_file(&staging);
+            return Err(e);
+        }
+        self.db = None;
+        // Never delete a WAL that has not been folded into the main file.
+        if has_wal(&self.path) {
+            let _ = std::fs::remove_file(&staging);
+            self.db = Database::open(&self.path, &password).ok();
+            return Err(in_use());
+        }
         let old = self.path.with_extension("before-restore");
         let _ = std::fs::remove_file(&old);
-        self.db = None;
         if let Err(e) = std::fs::rename(&self.path, &old) {
             let _ = std::fs::remove_file(&staging);
             self.db = Database::open(&self.path, &password).ok();
@@ -196,6 +220,12 @@ pub fn check_new_password(password: &str) -> Result<(), DbError> {
     } else {
         Ok(())
     }
+}
+
+/// Whether a non-empty WAL sits beside the database: commits that are not in
+/// the main file yet.
+fn has_wal(path: &Path) -> bool {
+    std::fs::metadata(format!("{}-wal", path.display())).is_ok_and(|m| m.len() > 0)
 }
 
 /// Remove the WAL and shared-memory files that sit beside a database file.

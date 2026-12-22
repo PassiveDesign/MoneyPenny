@@ -171,6 +171,28 @@ impl Database {
         Ok(())
     }
 
+    /// Fold the WAL into the main file and leave WAL mode, so the file alone is
+    /// the whole database. SQLite allows this only when no other connection has
+    /// it open; otherwise nothing changes and this returns [`in_use`]. The next
+    /// [`Database::open`] turns WAL back on.
+    pub(crate) fn close_wal(&self) -> Result<(), DbError> {
+        let mode = self
+            .conn
+            .query_row("PRAGMA journal_mode = DELETE", [], |r| {
+                r.get::<_, String>(0)
+            });
+        match mode {
+            Ok(m) if m.eq_ignore_ascii_case("delete") => Ok(()),
+            Ok(_) => Err(in_use()),
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if matches!(e.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) =>
+            {
+                Err(in_use())
+            }
+            Err(e) => Err(e.into()),
+        }
+    }
+
     /// Current schema version.
     pub fn schema_version(&self) -> Result<u32, DbError> {
         migrations::current_version(&self.conn)
@@ -184,6 +206,14 @@ impl Database {
     /// Underlying connection, for repository modules inside this crate.
     pub(crate) fn conn(&self) -> &Connection {
         &self.conn
+    }
+}
+
+/// Another MoneyPenny window (or process) has the database open.
+pub(crate) fn in_use() -> DbError {
+    DbError::Conflict {
+        field: "file",
+        message: "MoneyPenny is open in another window. Close it, then try again.".into(),
     }
 }
 

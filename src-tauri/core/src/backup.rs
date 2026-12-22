@@ -352,4 +352,34 @@ mod tests {
         assert!(Path::new(&early.path).is_file());
         assert_eq!(list(dir.path()).unwrap().len(), KEEP_BACKUPS);
     }
+
+    #[test]
+    fn backup_and_restore_refuse_while_another_instance_is_open() {
+        let (dir, mut a) = setup();
+        let older = backup_at(&mut a, dir.path(), when(20, 9)).unwrap();
+        let mut b = Vault::new(Database::path_in(dir.path()));
+        b.unlock(PW).unwrap();
+        add_account(&mut b, "From the other window");
+        let has_account = |db: &Database| {
+            accounts::list(db, false)
+                .unwrap()
+                .iter()
+                .any(|x| x.name == "From the other window")
+        };
+
+        let err = backup_at(&mut a, dir.path(), when(21, 9)).unwrap_err();
+        assert!(matches!(err, DbError::Conflict { field: "file", .. }));
+        assert_eq!(list(dir.path()).unwrap().len(), 1, "no partial backup");
+
+        let err = restore(&mut a, dir.path(), &older.name).unwrap_err();
+        assert!(matches!(err, DbError::Conflict { field: "file", .. }));
+        assert!(has_account(a.db().unwrap()));
+        assert!(has_account(b.db().unwrap()));
+
+        // With the other instance closed, the backup holds its data.
+        b.lock();
+        let file = backup_at(&mut a, dir.path(), when(21, 10)).unwrap();
+        let copy = Database::open(Path::new(&file.path), PW).unwrap();
+        assert!(has_account(&copy));
+    }
 }
