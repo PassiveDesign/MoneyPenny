@@ -2,10 +2,8 @@
 # them to a DRAFT GitHub Release. Download the installers from the release page
 # and install manually.
 #
-# The repo is public, so both platforms build on GitHub-hosted runners: Linux
-# makes deb, AppImage and rpm; Windows makes the NSIS setup and MSI. A Tauri
-# Windows build cannot be cross-compiled from Linux, which is why it needs its
-# own runner.
+# The repo is public, so this builds on a GitHub-hosted Linux runner, which
+# makes deb, AppImage and rpm.
 name: Release
 
 on:
@@ -22,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-22.04, windows-latest]
+        platform: [ubuntu-22.04]
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4

@@ -97,16 +97,11 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## Next task
 
-1. Smoke-test `v1.0.0` (draft; Linux assets only — the Windows runner is
-   gated off until a Windows host is reachable). Install over the oldest
+1. Smoke-test `v1.0.0` (draft; Linux assets only). Install over the oldest
    database you have and verify the v9 → v11 upgrade on first unlock. Then
    `gh release edit v1.0.0 --draft=false --latest` and delete the older drafts
    (v0.8.0, v0.9.0).
-2. Windows installers: register a Windows self-hosted runner (SSH host details
-   are in `~/.ssh/config` as `desktop-nboqe7o`, but it is on a different VLAN
-   and unreachable from this host), or restore GitHub billing and set
-   `WINDOWS_CI=true`.
-3. Optional M4: PDF statement import; open banking only if a local-only path
+2. Optional M4: PDF statement import; open banking only if a local-only path
    appears.
 
 ## Open questions for the owner
@@ -132,15 +127,12 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## CI setup
 
-- The repo is **public**, so GitHub-hosted runners are free again for both
-  platforms and the workflows use them (`ubuntu-22.04` + `windows-latest`).
-  Windows installers (NSIS + MSI) are built at release time; a Tauri Windows
-  build cannot be cross-compiled from Linux.
+- The repo is **public**, so GitHub-hosted runners are free again and the
+  workflows use one (`ubuntu-22.04`).
 - A self-hosted runner was registered on the dev host
   (`~/actions-runner-moneypenny`, name `moneypenny-local`) while the account's Actions
   spending limit blocked hosted runners. It has been **stopped and
   deregistered** — the directory can be deleted.
-- The old `WINDOWS_CI` repository variable is no longer read by any workflow.
 
 ## Half-done work
 

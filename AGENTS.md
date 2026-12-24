@@ -5,7 +5,7 @@ next unchecked task in `docs/ROADMAP.md`.
 
 ## What MoneyPenny is
 
-A local-first personal finance desktop app for Windows and Linux, for a single
+A local-first personal finance desktop app for Linux, for a single
 user (the owner). Standalone installable program with its own native window —
 never a browser-served UI. Private repo; updates installed manually from draft
 GitHub Releases (no auto-updater).
@@ -18,7 +18,7 @@ GitHub Releases (no auto-updater).
   `cd src-tauri && cargo test -p moneypenny-core`. Put new logic here, not in the shell.
 - React + TypeScript (Vite) UI in `src/`.
 - Storage: SQLCipher-encrypted SQLite (`moneypenny.db`) in the OS app-data dir, unlocked by the user's password (`moneypenny_core::Database`).
-- CI: `.github/workflows/ci.yml` (Windows + Linux). Releases: push a `v*` tag.
+- CI: `.github/workflows/ci.yml` (Linux). Releases: push a `v*` tag.
 
 ## Session protocol (built for usage limits)
 
