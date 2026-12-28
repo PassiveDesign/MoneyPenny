@@ -455,4 +455,59 @@ describe("ImportPage", () => {
     await user.click(screen.getByRole("button", { name: "Import 1 transaction" }));
     expect(m.commitImport.mock.calls[0][1].map((r) => r.import_key)).toEqual(["a"]);
   });
+
+  it("accepts OFX and QIF files whatever type the system gives them", async () => {
+    const { user } = renderPage();
+    const input = await screen.findByLabelText("Bank export file");
+    const ofx = "OFXHEADER:100\n<OFX></OFX>";
+    await user.upload(input, new File([ofx], "statement.ofx", { type: "application/x-ofx" }));
+    expect(await screen.findByText(/1 new/)).toBeInTheDocument();
+    expect(m.previewOfxImport).toHaveBeenCalledWith(2, ofx);
+    await user.upload(input, new File(["!Type:Bank\n"], "EXPORT.QIF", { type: "" }));
+    expect(await screen.findByText("QIF dates")).toBeInTheDocument();
+  });
+
+  it("keeps using the OFX importer when the account changes", async () => {
+    const ofx = "OFXHEADER:100\n<OFX></OFX>";
+    const { user } = renderPage();
+    const select = await screen.findByLabelText("Import into");
+    await upload(user, ofx, "statement.ofx");
+    await screen.findByText(/1 new/);
+    await user.selectOptions(select, "1");
+    expect(m.previewOfxImport).toHaveBeenLastCalledWith(1, ofx);
+    expect(m.previewStatementImport).not.toHaveBeenCalled();
+  });
+
+  it("maps money out and money in columns whose headings weren't recognised", async () => {
+    const mapping = {
+      date: "Date",
+      date_format: "mdy" as const,
+      description: "Details",
+      payee: null,
+      amount: null,
+      debit: null,
+      credit: null,
+      balance: null,
+    };
+    m.importShape.mockResolvedValue({ headers: ["Date", "Details", "Withdrawals", "Deposits"], mapping });
+    m.previewGenericImport.mockResolvedValue(preview());
+    const { user } = renderPage();
+    await screen.findByLabelText("Import into");
+    await upload(user, "Date,Details,Withdrawals,Deposits\n", "other.csv");
+
+    await user.selectOptions(await screen.findByLabelText("Amounts"), "pair");
+    await user.selectOptions(screen.getByLabelText("Money out"), "Withdrawals");
+    await user.selectOptions(screen.getByLabelText("Money in"), "Deposits");
+    // Clearing a choice doesn't leave the two-column form.
+    await user.selectOptions(screen.getByLabelText("Money out"), "");
+    await user.selectOptions(screen.getByLabelText("Money in"), "");
+    await user.selectOptions(screen.getByLabelText("Money out"), "Withdrawals");
+    await user.selectOptions(screen.getByLabelText("Money in"), "Deposits");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(m.previewGenericImport.mock.calls[0][2]).toEqual({
+      ...mapping,
+      debit: "Withdrawals",
+      credit: "Deposits",
+    });
+  });
 });

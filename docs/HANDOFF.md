@@ -2,7 +2,7 @@
 
 Rewritten at the end of every session. Read after AGENTS.md.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-28
 
 ## Current state
 
@@ -21,6 +21,14 @@ Rewritten at the end of every session. Read after AGENTS.md.
   D, second item).
 
 ### Newest first
+
+- **Code review fixes 1–4 (branch `claude/project-thread-jlklo0`).** OFX/QFX/QIF
+  files can be picked, and stay on the OFX importer when the account changes;
+  Settings asks for the old password when a backup predates a password change;
+  rows already imported from another format are possible matches; "Debit and
+  credit columns" works for unrecognised headings. See DECISIONS 2026-12-28.
+  Not run: a real app launch and the real file dialog. Tests: 182 core,
+  24 shell, 188 UI. The review's findings 5–15 are still open.
 
 - **Single-instance guard.** A second launch now exits silently, before the
   rename migration and before any window; the app does not start if the lock
@@ -97,6 +105,8 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## Next task
 
+0. Merge the code review fixes and rebuild the `v1.0.0` draft from them before
+   smoke-testing; the existing draft doesn't have them.
 1. Smoke-test `v1.0.0` (draft; Linux assets only). Install over the oldest
    database you have and verify the v9 → v11 upgrade on first unlock. Then
    `gh release edit v1.0.0 --draft=false --latest` and delete the older drafts

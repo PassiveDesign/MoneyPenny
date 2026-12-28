@@ -148,11 +148,18 @@ impl Vault {
     ///
     /// The candidate is first copied next to the database and opened there, so
     /// a wrong password or a foreign file is rejected without touching the
-    /// current data. The old file is kept beside the database as
+    /// current data. `backup_password` opens a backup made before a password
+    /// change (`None` = the current password); the copy is then re-encrypted
+    /// under the current password, so the password never changes on a restore.
+    /// The old file is kept beside the database as
     /// `<db>.before-restore` and restored if the swap fails. Refused with a
     /// conflict, changing nothing, while another connection has the database
     /// open.
-    pub fn replace_with(&mut self, src: &Path) -> Result<(), DbError> {
+    pub fn replace_with(
+        &mut self,
+        src: &Path,
+        backup_password: Option<&str>,
+    ) -> Result<(), DbError> {
         let password = self.password.clone().ok_or(DbError::Locked)?;
         if !src.is_file() {
             return Err(DbError::NotFound(src.to_path_buf()));
@@ -160,8 +167,9 @@ impl Vault {
         let staging = self.path.with_extension("restore-new");
         let _ = std::fs::remove_file(&staging);
         std::fs::copy(src, &staging)?;
-        if let Err(e) = Database::open(&staging, &password) {
+        if let Err(e) = prepare_restore(&staging, &password, backup_password) {
             let _ = std::fs::remove_file(&staging);
+            remove_sidecars(&staging);
             return Err(e);
         }
         if let Some(db) = &self.db
@@ -220,6 +228,21 @@ pub fn check_new_password(password: &str) -> Result<(), DbError> {
     } else {
         Ok(())
     }
+}
+
+/// Check that the copied backup opens (migrating it if it is older), and make
+/// `password` its password if it was encrypted under another one.
+fn prepare_restore(
+    staging: &Path,
+    password: &str,
+    backup_password: Option<&str>,
+) -> Result<(), DbError> {
+    let db = Database::open(staging, backup_password.unwrap_or(password))?;
+    if backup_password.is_some_and(|p| p != password) {
+        db.change_password(password)?;
+    }
+    // Only the main file is moved into place, so it must hold everything.
+    db.close_wal()
 }
 
 /// Whether a non-empty WAL sits beside the database: commits that are not in

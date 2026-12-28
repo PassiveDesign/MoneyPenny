@@ -430,8 +430,11 @@ export const api = {
   listBackups: () => invoke<BackupFile[]>("list_backups"),
   /** Folder holding the copies, for display. */
   backupFolder: () => invoke<string>("backup_folder"),
-  /** Replace all data with the named copy. The app stays unlocked. */
-  restoreBackup: (name: string) => invoke<void>("restore_backup", { name }),
+  /** Replace all data with the named copy. The app stays unlocked. `password`
+   *  is the backup's own, if it was made before a password change; without it
+   *  such a backup rejects with `wrong_password`. */
+  restoreBackup: (name: string, password: string | null) =>
+    invoke<void>("restore_backup", { name, password }),
   /** Path of pre-rename data still on disk, or null once dismissed. */
   legacyDataNotice: () => invoke<string | null>("legacy_data_notice"),
   dismissLegacyDataNotice: () => invoke<void>("dismiss_legacy_data_notice"),

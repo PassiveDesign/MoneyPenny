@@ -147,7 +147,15 @@ pub fn prune(dir: &Path, keep: usize, written: &Path) -> Result<usize, DbError> 
 ///
 /// The name must be a plain file name: paths and `..` are rejected so the UI
 /// can only reach the folder MoneyPenny itself manages.
-pub fn restore(vault: &mut Vault, data_dir: &Path, name: &str) -> Result<(), DbError> {
+///
+/// `backup_password` is the password the backup was made under, if it isn't
+/// the current one; without it such a backup fails with `WrongPassword`.
+pub fn restore(
+    vault: &mut Vault,
+    data_dir: &Path,
+    name: &str,
+    backup_password: Option<&str>,
+) -> Result<(), DbError> {
     if name.is_empty()
         || name.contains('/')
         || name.contains('\\')
@@ -163,7 +171,7 @@ pub fn restore(vault: &mut Vault, data_dir: &Path, name: &str) -> Result<(), DbE
     if !src.is_file() {
         return Err(DbError::NotFound(src));
     }
-    vault.replace_with(&src)
+    vault.replace_with(&src, backup_password)
 }
 
 #[cfg(test)]
@@ -280,7 +288,7 @@ mod tests {
         };
         assert_eq!(sorted(&vault), ["After backup", "Before backup"]);
 
-        restore(&mut vault, dir.path(), &file.name).unwrap();
+        restore(&mut vault, dir.path(), &file.name, None).unwrap();
         assert_eq!(sorted(&vault), ["Before backup"]);
         // The vault stays open, and the pre-restore file is kept for recovery.
         assert_eq!(vault.status(), crate::vault::VaultStatus::Unlocked);
@@ -301,7 +309,13 @@ mod tests {
             b"not a database",
         )
         .unwrap();
-        let err = restore(&mut vault, dir.path(), "moneypenny-20260101-000000.db").unwrap_err();
+        let err = restore(
+            &mut vault,
+            dir.path(),
+            "moneypenny-20260101-000000.db",
+            None,
+        )
+        .unwrap_err();
         assert!(matches!(err, DbError::WrongPassword | DbError::Sqlite(_)));
         // The live database is untouched.
         assert_eq!(vault.status(), crate::vault::VaultStatus::Unlocked);
@@ -312,7 +326,7 @@ mod tests {
     fn restore_refuses_paths_outside_the_folder() {
         let (dir, mut vault) = setup();
         for name in ["../moneypenny.db", "sub/x.db", "..", ""] {
-            let err = restore(&mut vault, dir.path(), name).unwrap_err();
+            let err = restore(&mut vault, dir.path(), name, None).unwrap_err();
             assert!(matches!(err, DbError::Invalid { .. }), "{name} was allowed");
         }
     }
@@ -323,7 +337,7 @@ mod tests {
         let file = backup_at(&mut vault, dir.path(), when(21, 9)).unwrap();
         vault.lock();
         assert!(matches!(
-            restore(&mut vault, dir.path(), &file.name),
+            restore(&mut vault, dir.path(), &file.name, None),
             Err(DbError::Locked)
         ));
     }
@@ -371,7 +385,7 @@ mod tests {
         assert!(matches!(err, DbError::Conflict { field: "file", .. }));
         assert_eq!(list(dir.path()).unwrap().len(), 1, "no partial backup");
 
-        let err = restore(&mut a, dir.path(), &older.name).unwrap_err();
+        let err = restore(&mut a, dir.path(), &older.name, None).unwrap_err();
         assert!(matches!(err, DbError::Conflict { field: "file", .. }));
         assert!(has_account(a.db().unwrap()));
         assert!(has_account(b.db().unwrap()));
@@ -381,5 +395,39 @@ mod tests {
         let file = backup_at(&mut a, dir.path(), when(21, 10)).unwrap();
         let copy = Database::open(Path::new(&file.path), PW).unwrap();
         assert!(has_account(&copy));
+    }
+
+    #[test]
+    fn restores_a_backup_made_before_a_password_change() {
+        const NEW: &str = "a newer password";
+        let (dir, mut vault) = setup();
+        add_account(&mut vault, "In the backup");
+        let file = backup_at(&mut vault, dir.path(), when(20, 9)).unwrap();
+        let original = std::fs::read(&file.path).unwrap();
+        vault.change_password(PW, NEW).unwrap();
+        add_account(&mut vault, "Added later");
+        let names = |v: &Vault| -> Vec<String> {
+            let all = accounts::list(v.db().unwrap(), true).unwrap();
+            all.into_iter().map(|a| a.name).collect()
+        };
+
+        // Neither the current password nor a wrong one opens it, and a failed
+        // attempt changes nothing.
+        for password in [None, Some("not the password")] {
+            let err = restore(&mut vault, dir.path(), &file.name, password).unwrap_err();
+            assert!(matches!(err, DbError::WrongPassword), "{err:?}");
+            assert_eq!(names(&vault), ["Added later", "In the backup"]);
+        }
+
+        restore(&mut vault, dir.path(), &file.name, Some(PW)).unwrap();
+        assert_eq!(names(&vault), ["In the backup"]);
+
+        // The restored data opens with the current password only.
+        vault.lock();
+        assert!(matches!(vault.unlock(PW), Err(DbError::WrongPassword)));
+        vault.unlock(NEW).unwrap();
+        assert_eq!(names(&vault), ["In the backup"]);
+        // The backup itself is untouched.
+        assert_eq!(std::fs::read(&file.path).unwrap(), original);
     }
 }

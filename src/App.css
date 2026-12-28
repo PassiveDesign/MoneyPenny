@@ -310,6 +310,10 @@ button:disabled { cursor: not-allowed; }
   font-size: 0.9rem;
 }
 
+.backup-confirm > .field {
+  flex-basis: 100%;
+}
+
 .error-block {
   display: flex;
   align-items: center;
