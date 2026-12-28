@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button, DataTable, Modal, TextField, ToastProvider, useToast } from "./index";
 import { TOAST_MS } from "./Toast";
@@ -45,7 +45,13 @@ describe("TextField", () => {
   });
 });
 
-function ModalHarness({ onClose = () => {} }: { onClose?: () => void }) {
+function ModalHarness({
+  onClose = () => {},
+  children = <TextField label="Account name" />,
+}: {
+  onClose?: () => void;
+  children?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -59,7 +65,7 @@ function ModalHarness({ onClose = () => {} }: { onClose?: () => void }) {
         }}
         footer={<Button>Save</Button>}
       >
-        <TextField label="Account name" />
+        {children}
       </Modal>
     </>
   );
@@ -80,12 +86,40 @@ describe("Modal", () => {
 
     const dialog = screen.getByRole("dialog", { name: "Edit account" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByLabelText("Account name")).toHaveFocus();
 
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(opener).toHaveFocus();
+  });
+
+  it("starts on the autoFocus field and still returns focus on close", async () => {
+    const user = userEvent.setup();
+    render(
+      <ModalHarness>
+        <TextField label="Payee" />
+        <TextField label="Amount" autoFocus />
+      </ModalHarness>,
+    );
+    const opener = screen.getByRole("button", { name: "Open" });
+    await user.click(opener);
+    expect(screen.getByLabelText("Amount")).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+    expect(opener).toHaveFocus();
+  });
+
+  it("starts on the chosen option of a radio group", async () => {
+    const user = userEvent.setup();
+    render(
+      <ModalHarness>
+        <input type="radio" name="kind" aria-label="Out" />
+        <input type="radio" name="kind" aria-label="In" defaultChecked />
+      </ModalHarness>,
+    );
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    expect(screen.getByLabelText("In")).toHaveFocus();
   });
 
   it("traps Tab focus inside the dialog", async () => {

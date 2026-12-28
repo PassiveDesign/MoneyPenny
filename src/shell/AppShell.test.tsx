@@ -64,3 +64,14 @@ describe("AppShell old-data notice", () => {
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
   });
 });
+
+describe("AppShell pages", () => {
+  it("opens each page at its top", async () => {
+    m.legacyDataNotice.mockResolvedValue(null);
+    const { user } = renderShell();
+    const main = screen.getByRole("main");
+    main.scrollTop = 500;
+    await user.click(screen.getByRole("button", { name: "Accounts" }));
+    expect(main.scrollTop).toBe(0);
+  });
+});

@@ -47,7 +47,9 @@ export function TransactionsPage({ initialAccountId = null }: Props = {}) {
       ]);
       setAccounts(accts);
       setCategories(cats);
-      setSelected(new Set());
+      // Keep the selection across a reload, minus rows that can't be selected now.
+      const selectableIds = new Set(txs.filter((t) => t.transfer_id === null).map((t) => t.id));
+      setSelected((prev) => new Set([...prev].filter((id) => selectableIds.has(id))));
       setRows(txs);
       setTotal(count);
       setLoadError(null);
@@ -63,7 +65,13 @@ export function TransactionsPage({ initialAccountId = null }: Props = {}) {
   // Any filter change goes back to the first page.
   function changeFilter(apply: () => void) {
     apply();
-    setPage(0);
+    changePage(0);
+  }
+
+  // The selection only covers rows on screen, so a new page starts without one.
+  function changePage(next: number) {
+    setPage(next);
+    setSelected(new Set());
   }
 
   const byId = useMemo(() => new Map((accounts ?? []).map((a) => [a.id, a])), [accounts]);
@@ -107,6 +115,7 @@ export function TransactionsPage({ initialAccountId = null }: Props = {}) {
       const n = await api.setTransactionCategory([...selected], bulkCategory);
       const label = bulkCategory === null ? "Uncategorised" : (catById.get(bulkCategory)?.name ?? "category");
       toast.success(`${n} transaction${n === 1 ? "" : "s"} set to ${label}.`);
+      setSelected(new Set());
       await load();
     } catch (e) {
       toast.error(`Couldn't set the category: ${errorMessage(e)}`);
@@ -293,6 +302,22 @@ export function TransactionsPage({ initialAccountId = null }: Props = {}) {
         </Button>
       </div>
 
+      {activeAccounts.length === 0 && total === 0 ? (
+        <div className="table-empty empty-cta">
+          <ArrowLeftRight size={36} strokeWidth={1.5} aria-hidden="true" />
+          <p>Add an account first, then record its transactions here.</p>
+        </div>
+      ) : (
+        <DataTable
+          caption="Transactions"
+          columns={columns}
+          rows={rows}
+          rowKey={(t) => t.id}
+          onRowClick={(t) => setEditing(t)}
+          empty={filtered ? "No transactions match these filters." : "No transactions yet."}
+        />
+      )}
+
       {selected.size > 0 && (
         <div className="bulk-bar" role="region" aria-label="Selected transactions">
           <span className="bulk-count">{selected.size} selected</span>
@@ -317,31 +342,15 @@ export function TransactionsPage({ initialAccountId = null }: Props = {}) {
         </div>
       )}
 
-      {activeAccounts.length === 0 && total === 0 ? (
-        <div className="table-empty empty-cta">
-          <ArrowLeftRight size={36} strokeWidth={1.5} aria-hidden="true" />
-          <p>Add an account first, then record its transactions here.</p>
-        </div>
-      ) : (
-        <DataTable
-          caption="Transactions"
-          columns={columns}
-          rows={rows}
-          rowKey={(t) => t.id}
-          onRowClick={(t) => setEditing(t)}
-          empty={filtered ? "No transactions match these filters." : "No transactions yet."}
-        />
-      )}
-
       {total > 0 && (
         <div className="pager">
           <span className="muted">
             {first}–{last} of {total}
           </span>
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <Button variant="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>
             Previous
           </Button>
-          <Button variant="secondary" disabled={last >= total} onClick={() => setPage((p) => p + 1)}>
+          <Button variant="secondary" disabled={last >= total} onClick={() => changePage(page + 1)}>
             Next
           </Button>
         </div>

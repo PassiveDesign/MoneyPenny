@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccountsPage } from "../pages/AccountsPage";
 import { BudgetPage } from "../pages/BudgetPage";
 import { DashboardPage } from "../pages/DashboardPage";
@@ -50,6 +50,12 @@ export function AppShell({ version, minPasswordChars, onLock }: Props) {
 
   const page = pageById(current);
 
+  // Every page scrolls in the same <main>, so start each one at its top.
+  const content = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+  }, [current]);
+
   // Lock after 15 minutes without input, so a left-open window doesn't sit
   // unlocked. Ctrl+L locks immediately.
   useIdleLock(onLock, IDLE_LOCK_MS);
@@ -69,7 +75,7 @@ export function AppShell({ version, minPasswordChars, onLock }: Props) {
   return (
     <div className="shell">
       <TopBar current={current} onNavigate={navigate} onLock={onLock} />
-      <main className="content">
+      <main className="content" ref={content}>
         <header className="page-header">
           <h1>{page.label}</h1>
         </header>

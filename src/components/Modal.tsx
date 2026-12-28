@@ -13,19 +13,39 @@ type Props = {
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** Modal dialog: Escape and backdrop click close it, focus is trapped inside
- *  and returned to the previously focused element on close. */
+/** Where focus starts when no field asks for it: the first field in the body
+ *  (in a radio group, the chosen option). */
+const FIRST_FIELD =
+  'input:not([disabled]):not([type="radio"]:not(:checked)), select:not([disabled]), textarea:not([disabled])';
+
+/** Modal dialog: focus starts on the `autoFocus` field, or else the first one.
+ *  Escape and backdrop click close it, focus is trapped inside and returned to
+ *  the previously focused element on close. */
 export function Modal({ open, title, onClose, children, footer }: Props) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  // Noted while rendering, because an `autoFocus` field takes focus before any
+  // effect runs.
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  const start = useRef<HTMLElement | null>(null);
+  if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null;
+  wasOpen.current = open;
+
   useEffect(() => {
     if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const first = panel.current?.querySelector<HTMLElement>(FOCUSABLE);
-    (first ?? panel.current)?.focus();
+    if (!panel.current?.contains(document.activeElement)) {
+      // `start` only matters in development, where StrictMode runs this twice.
+      const first =
+        (panel.current?.contains(start.current) ? start.current : null) ??
+        panel.current?.querySelector<HTMLElement>(`.modal-body :is(${FIRST_FIELD})`) ??
+        panel.current?.querySelector<HTMLElement>(FOCUSABLE);
+      (first ?? panel.current)?.focus();
+    }
+    start.current = document.activeElement as HTMLElement | null;
 
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -50,7 +70,7 @@ export function Modal({ open, title, onClose, children, footer }: Props) {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      previous?.focus?.();
+      opener.current?.focus?.();
     };
   }, [open]);
 
