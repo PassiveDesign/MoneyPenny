@@ -275,3 +275,13 @@ Short, dated entries. Future sessions follow these without re-deciding.
   single-instance plugin: no new dependency, and on Linux the plugin runs
   unguarded without a D-Bus session bus. The backup and restore refusal stays as
   a second layer. This replaces "no single-instance guard" in the previous entry.
+
+- **2026-12-28 — Import and restore fixes from the code review.** A new file's
+  row is also a `possible_match` when an *imported* transaction has the same
+  bank date and amount and its key isn't in the file: the same statement in
+  another format (CSV, then OFX) words descriptions differently, so keys alone
+  miss it. This extends the 2026-11-21 de-duplication entry; keys still decide
+  `duplicate`. The import file picker has no type filter, because Linux dialogs
+  filter by MIME type and hid OFX/QFX/QIF; content picks the importer. A backup
+  made before a password change is restored with its own password, then
+  re-encrypted under the current one, so a restore never changes the password.
