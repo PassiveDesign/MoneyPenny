@@ -4,9 +4,10 @@
 //! Each parsed row gets an `import_key` from the bank's own data (date,
 //! amount, normalised description, occurrence number among identical rows
 //! in the same file). Re-importing an overlapping export yields the same
-//! keys, so already-imported rows are skipped. Rows that match a
-//! hand-entered transaction (same date and amount, no key) are flagged so
-//! the owner can decide.
+//! keys, so already-imported rows are skipped. Rows with the same date and
+//! amount as a hand-entered transaction (no key), or as one imported from a
+//! file that words it differently (e.g. CSV then OFX), are flagged so the
+//! owner can decide.
 
 pub mod statement;
 pub mod generic;
@@ -48,8 +49,8 @@ pub enum RowStatus {
     New,
     /// Imported before (same key); always skipped.
     Duplicate,
-    /// Same date and amount as a hand-entered transaction; skipped unless
-    /// the owner ticks it.
+    /// Same date and amount as a hand-entered transaction, or as an imported
+    /// one whose key isn't in this file; skipped unless the owner ticks it.
     PossibleMatch,
     /// Dated before the account's opening date, so already counted in the
     /// opening balance; skipped unless ticked.
@@ -68,7 +69,7 @@ pub struct PreviewRow {
     #[serde(flatten)]
     pub row: ImportRow,
     pub status: RowStatus,
-    /// For `PossibleMatch`: the hand-entered transaction it resembles.
+    /// For `PossibleMatch`: the existing transaction it resembles.
     pub matched_transaction_id: Option<i64>,
     /// Category a rule would give this row on import.
     pub category_id: Option<i64>,
@@ -129,6 +130,22 @@ pub fn keys(rows: &[ParsedRow]) -> Vec<String> {
         .collect()
 }
 
+/// The date and cents at the front of an import key.
+fn bank_figures(key: &str) -> Option<(NaiveDate, i64)> {
+    let mut parts = key.splitn(3, '|');
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+}
+
+/// Use up one existing transaction with this row's date and amount, so each
+/// is matched by at most one row.
+fn take_match(
+    candidates: &mut HashMap<(NaiveDate, i64), Vec<i64>>,
+    row: &ParsedRow,
+) -> Option<i64> {
+    let ids = candidates.get_mut(&(row.date, row.amount.cents()))?;
+    (!ids.is_empty()).then(|| ids.remove(0))
+}
+
 fn order_and_breaks(rows: &[ParsedRow]) -> (FileOrder, Vec<usize>) {
     if rows.len() < 2 {
         return (FileOrder::Unknown, Vec::new());
@@ -183,8 +200,14 @@ pub fn preview(db: &Database, account_id: i64, rows: Vec<ParsedRow>) -> Result<P
         });
     }
 
+    let keys = keys(&rows);
+    let file_keys: HashSet<&str> = keys.iter().map(String::as_str).collect();
     let mut existing_keys = HashSet::new();
+    // Transactions a row could be another copy of, by date and amount. An
+    // imported one counts only if this file doesn't hold its key; otherwise
+    // the row with that key is its copy, and other rows are separate.
     let mut manual: HashMap<(NaiveDate, i64), Vec<i64>> = HashMap::new();
+    let mut imported: HashMap<(NaiveDate, i64), Vec<i64>> = HashMap::new();
     {
         let mut stmt = db.conn().prepare(
             "SELECT id, date, amount_cents, import_key FROM transactions \
@@ -194,6 +217,12 @@ pub fn preview(db: &Database, account_id: i64, rows: Vec<ParsedRow>) -> Result<P
         while let Some(r) = q.next()? {
             match r.get::<_, Option<String>>(3)? {
                 Some(k) => {
+                    if !file_keys.contains(k.as_str()) {
+                        // The bank's own date and amount, which the owner may
+                        // have edited on the transaction since.
+                        let bank = bank_figures(&k).unwrap_or((r.get(1)?, r.get(2)?));
+                        imported.entry(bank).or_default().push(r.get(0)?);
+                    }
                     existing_keys.insert(k);
                 }
                 None => manual
@@ -212,7 +241,6 @@ pub fn preview(db: &Database, account_id: i64, rows: Vec<ParsedRow>) -> Result<P
     let bank_balance = newest.and_then(|r| r.balance);
     let current_balance = accounts::balance(db, account_id)?;
 
-    let keys = keys(&rows);
     let rules = crate::rules::active(db)?;
     let mut out = Vec::with_capacity(rows.len());
     let mut new_total = current_balance;
@@ -222,9 +250,8 @@ pub fn preview(db: &Database, account_id: i64, rows: Vec<ParsedRow>) -> Result<P
             RowStatus::Duplicate
         } else if row.date < account.opening_date {
             RowStatus::BeforeOpening
-        } else if let Some(id) = manual
-            .get_mut(&(row.date, row.amount.cents()))
-            .and_then(|ids| (!ids.is_empty()).then(|| ids.remove(0)))
+        } else if let Some(id) =
+            take_match(&mut manual, &row).or_else(|| take_match(&mut imported, &row))
         {
             matched = Some(id);
             RowStatus::PossibleMatch
@@ -490,6 +517,51 @@ mod tests {
         );
         // Only New rows count toward the projected balance.
         assert_eq!(p.balance_after, Money::from_cents(10_000 - 450 - 450));
+    }
+
+    #[test]
+    fn same_transactions_from_another_format_are_possible_matches() {
+        let (_d, db, a) = setup(0, "2026-01-01");
+        let csv = "Date,Description,Debit,Credit,Balance\n\
+                   11/03/2026,Eftpos Debit 03Nov15:37 Corner Bakery \\ Melb,6.50,,93.50\n\
+                   11/01/2026,Pay Acme,,100.00,100.00\n";
+        let p = preview(&db, a, statement::parse(csv).unwrap()).unwrap();
+        commit(&db, a, &import_rows(&p, &[RowStatus::New])).unwrap();
+        let bakery = transactions::list(&db, &TransactionQuery::default()).unwrap()[0].clone();
+        // An edit by the owner doesn't hide what the bank reported.
+        let edited = TransactionInput {
+            account_id: a,
+            date: d("2026-11-04"),
+            amount: bakery.amount,
+            payee: bakery.payee.clone(),
+            description: bakery.description.clone(),
+            memo: None,
+            cleared: true,
+            category_id: None,
+        };
+        transactions::update(&db, bakery.id, &edited).unwrap();
+
+        // Same two transactions worded differently, a second purchase of the
+        // same amount that day, and a new one.
+        let ofx = "<OFX>\
+            <STMTTRN><DTPOSTED>20261101<TRNAMT>100.00<NAME>ACME PTY LTD</STMTTRN>\
+            <STMTTRN><DTPOSTED>20261103<TRNAMT>-6.50<NAME>CORNER BAKERY</STMTTRN>\
+            <STMTTRN><DTPOSTED>20261103<TRNAMT>-6.50<NAME>NEWSAGENT</STMTTRN>\
+            <STMTTRN><DTPOSTED>20261105<TRNAMT>-20.00<NAME>FUEL</STMTTRN></OFX>";
+        let p = preview(&db, a, ofx::parse(ofx).unwrap()).unwrap();
+        let status: Vec<_> = p.rows.iter().map(|r| r.status).collect();
+        use RowStatus::{Duplicate, New, PossibleMatch};
+        assert_eq!(status, [PossibleMatch, PossibleMatch, New, New]);
+        assert_eq!(p.rows[1].matched_transaction_id, Some(bakery.id));
+
+        // In the same format, a second purchase of the same amount is new: the
+        // file holds the first one's own row.
+        let more = "Date,Description,Debit,Credit,Balance\n\
+                    11/03/2026,Newsagent,6.50,,87.00\n\
+                    11/03/2026,Eftpos Debit 03Nov15:37 Corner Bakery \\ Melb,6.50,,93.50\n";
+        let p = preview(&db, a, statement::parse(more).unwrap()).unwrap();
+        let status: Vec<_> = p.rows.iter().map(|r| r.status).collect();
+        assert_eq!(status, [New, Duplicate]);
     }
 
     #[test]
