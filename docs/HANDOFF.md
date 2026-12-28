@@ -36,6 +36,13 @@ Rewritten at the end of every session. Read after AGENTS.md.
   display), anything on Windows, and CI (not pushed). Tests: 180 core, 24 shell,
   184 UI.
 
+- **Layout review fixes 1–5 (branch `claude/project-thread-rqijoq`, 2026-12-28).**
+  Bedrock UI's CSS now loads before `App.css`, as intended; the bulk category bar
+  sticks to the bottom of the view; marking a row cleared keeps the selection;
+  pages open at their top; dialogs start on their first field (or the
+  `autoFocus` one) and return focus on close. Checked in Chromium with mocked
+  data, not in the real app. Tests: 188 UI. Findings 6–16 are still open.
+
 - **Critical and High review fixes (C1, H1–H4).** OFX rows are ticked by
   `import_key`; the pre-rename migration runs before the window opens, with a
   dismissible notice when old data is left beside current data; backups are

@@ -1,10 +1,11 @@
+// Bedrock UI must be imported before App: App brings in App.css, whose rules
+// have to come later to win over the kit's where both style the same thing.
+import "./kit/bedrockui.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ToastProvider } from "./components";
 import { followSystemTheme } from "./lib/theme";
-// Bedrock UI first, then MoneyPenny's own layout (App.css, imported by App).
-import "./kit/bedrockui.css";
 
 followSystemTheme();
 

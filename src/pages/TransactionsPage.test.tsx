@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "../components";
@@ -551,6 +551,21 @@ describe("TransactionsPage", () => {
     await screen.findAllByTitle("Food › Groceries");
     expect(screen.queryByRole("region", { name: "Selected transactions" })).toBeNull();
     expect(screen.getAllByTitle("Food › Groceries")).toHaveLength(2);
+  });
+
+  it("keeps the selection when a row is marked cleared, and drops it when the filter changes", async () => {
+    txs = [tx(1, "2026-11-10", -5_000, "Woolworths"), tx(1, "2026-11-11", -6_000, "Coles")];
+    const user = renderPage();
+    await user.click(await screen.findByRole("checkbox", { name: "Select Woolworths" }));
+    const loads = m.listTransactions.mock.calls.length;
+    await user.click(screen.getByRole("checkbox", { name: "Cleared: Coles" }));
+    await waitFor(() => expect(m.listTransactions.mock.calls.length).toBeGreaterThan(loads));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Cleared: Coles" })).toBeChecked());
+    expect(screen.getByRole("checkbox", { name: "Select Woolworths" })).toBeChecked();
+    expect(screen.getByRole("region", { name: "Selected transactions" })).toHaveTextContent("1 selected");
+
+    await user.selectOptions(screen.getByLabelText("Account"), "1");
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Selected transactions" })).toBeNull());
   });
 
   it("load failure shows a retry", async () => {
