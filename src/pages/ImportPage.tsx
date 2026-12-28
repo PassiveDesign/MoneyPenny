@@ -31,7 +31,7 @@ const STATUS_LABELS: Record<ImportStatus, string> = {
 const STATUS_HINTS: Record<ImportStatus, string> = {
   new: "Not in MoneyPenny yet.",
   duplicate: "Imported from an earlier file. Always skipped.",
-  possible_match: "Same date and amount as a transaction you entered by hand. Tick to import anyway.",
+  possible_match: "Same date and amount as a transaction already in MoneyPenny. Tick to import anyway.",
   before_opening:
     "Dated before the account's opening date, so already counted in the opening balance. Tick to import anyway.",
 };
@@ -117,6 +117,8 @@ export function ImportPage({ onViewTransactions }: Props) {
   // Generic CSV: the header row and the owner's column mapping.
   const [shape, setShape] = useState<ImportFileShape | null>(null);
   const [mapping, setMapping] = useState<ImportMapping | null>(null);
+  // Kept apart from the mapping: before a column is chosen, both are empty.
+  const [amountPair, setAmountPair] = useState(false);
   const [mappingError, setMappingError] = useState<string | null>(null);
   const [presets, setPresets] = useState<ImportPreset[]>([]);
   const [presetId, setPresetId] = useState("");
@@ -262,7 +264,7 @@ export function ImportPage({ onViewTransactions }: Props) {
       return;
     }
     setShape(fileShape);
-    setMapping(fileShape.mapping.date ? fileShape.mapping : blankMapping());
+    startMapping(fileShape.mapping.date ? fileShape.mapping : blankMapping());
     setFileError(null);
     try {
       setPresets(await api.listImportPresets());
@@ -271,10 +273,16 @@ export function ImportPage({ onViewTransactions }: Props) {
     }
   }
 
+  function startMapping(m: ImportMapping) {
+    setMapping(m);
+    setAmountPair(m.debit !== null || m.credit !== null);
+  }
+
   function changeAccount(id: number) {
     setAccountId(id);
     setDone(null);
-    if (file && qifText) void runQifPreview(id, file, qifFormat);
+    if (file && looksLikeOfx(file.text)) void runOfxPreview(id, file);
+    else if (file && qifText) void runQifPreview(id, file, qifFormat);
     else if (file && mapping && shape) void runGenericPreview(id, file, mapping);
     else if (file && !shape && !qifText) void runPreview(id, file);
   }
@@ -288,7 +296,7 @@ export function ImportPage({ onViewTransactions }: Props) {
     setPresetId(id);
     const p = presets.find((x) => String(x.id) === id);
     if (p) {
-      setMapping({ ...p.mapping });
+      startMapping({ ...p.mapping });
       setMappingError(null);
     }
   }
@@ -466,7 +474,7 @@ export function ImportPage({ onViewTransactions }: Props) {
   return (
     <div className="import-page">
       <p className="muted">
-        Export the account's transactions as CSV from your bank, then choose the file here. Default format exports are recognised automatically; for any other bank, say which column holds what.
+        Export the account's transactions as CSV, OFX, QFX or QIF from your bank, then choose the file here. Default format exports are recognised automatically; for any other CSV, say which column holds what.
         Nothing is saved until you press Import.
       </p>
 
@@ -485,12 +493,13 @@ export function ImportPage({ onViewTransactions }: Props) {
         </SelectField>
         <div className="import-file-pick">
           <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={busy}>
-            <FileUp size={16} aria-hidden="true" /> {file ? "Choose another file…" : "Choose CSV file…"}
+            <FileUp size={16} aria-hidden="true" /> {file ? "Choose another file…" : "Choose bank file…"}
           </Button>
+          {/* No `accept`: Linux file dialogs filter by MIME type and would hide
+              OFX, QFX and QIF files. The importer is chosen by content. */}
           <input
             ref={fileInput}
             type="file"
-            accept=".csv,text/csv"
             className="sr-only"
             aria-label="Bank export file"
             onChange={chooseFile}
@@ -632,9 +641,10 @@ export function ImportPage({ onViewTransactions }: Props) {
             <SelectField
               label="Amounts"
               hint="One signed column, or separate money out and money in columns."
-              value={mapping.debit !== null || mapping.credit !== null ? "pair" : "single"}
+              value={amountPair ? "pair" : "single"}
               onChange={(e) => {
                 const pair = e.currentTarget.value === "pair";
+                setAmountPair(pair);
                 setMapping((m) =>
                   m
                     ? {
@@ -653,7 +663,7 @@ export function ImportPage({ onViewTransactions }: Props) {
               <option value="pair">Debit and credit columns</option>
             </SelectField>
 
-            {mapping.debit !== null || mapping.credit !== null ? (
+            {amountPair ? (
               <>
                 <SelectField
                   label="Money out"
