@@ -37,6 +37,17 @@ function BackupSection({ onDataReplaced }: { onDataReplaced?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  // Set once the current password fails to open the chosen backup.
+  const [askPassword, setAskPassword] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  function confirmRestore(name: string | null) {
+    setConfirming(name);
+    setAskPassword(false);
+    setOldPassword("");
+    setPasswordError(null);
+  }
 
   const load = useCallback(async () => {
     try {
@@ -68,14 +79,21 @@ function BackupSection({ onDataReplaced }: { onDataReplaced?: () => void }) {
 
   async function restore(name: string) {
     setBusy(true);
+    setPasswordError(null);
     try {
-      await api.restoreBackup(name);
-      setConfirming(null);
+      await api.restoreBackup(name, askPassword ? oldPassword : null);
+      confirmRestore(null);
       toast.success("Restored. Your data is back to that backup.");
       onDataReplaced?.();
     } catch (err) {
+      if (isCommandError(err) && err.code === "wrong_password") {
+        if (askPassword) setPasswordError("That password doesn't open this backup.");
+        setAskPassword(true);
+        setOldPassword("");
+        return;
+      }
       toast.error(`Couldn't restore: ${errorMessage(err)}`);
-      setConfirming(null);
+      confirmRestore(null);
     } finally {
       setBusy(false);
     }
@@ -85,8 +103,8 @@ function BackupSection({ onDataReplaced }: { onDataReplaced?: () => void }) {
     <section className="settings-section" aria-labelledby="backup-heading">
       <h2 id="backup-heading">Backup</h2>
       <p className="muted">
-        A backup is a copy of the encrypted database file. It stays encrypted, so you need your
-        password to open it. The newest 10 copies are kept.
+        A backup is a copy of the encrypted database file. It stays encrypted, so you need the
+        password you had when you made it. The newest 10 copies are kept.
       </p>
       <div className="backup-actions">
         <Button onClick={backUp} disabled={busy} busy={busy} busyLabel="Backing up…">
@@ -121,23 +139,42 @@ function BackupSection({ onDataReplaced }: { onDataReplaced?: () => void }) {
                 {formatStamp(f.modified)} · {formatBytes(f.bytes)}
               </span>
               {confirming === f.name ? (
-                <span className="backup-confirm">
+                <form
+                  className="backup-confirm"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!busy && !(askPassword && !oldPassword)) void restore(f.name);
+                  }}
+                >
+                  {askPassword && (
+                    <TextField
+                      label="Password for this backup"
+                      type="password"
+                      autoComplete="off"
+                      autoFocus
+                      value={oldPassword}
+                      disabled={busy}
+                      onChange={(e) => setOldPassword(e.currentTarget.value)}
+                      hint="This backup was made under a different password. Your current password stays the same."
+                      error={passwordError}
+                    />
+                  )}
                   <span>Replace all current data?</span>
                   <Button
+                    type="submit"
                     variant="danger"
-                    onClick={() => void restore(f.name)}
-                    disabled={busy}
+                    disabled={busy || (askPassword && !oldPassword)}
                     busy={busy}
                     busyLabel="Restoring…"
                   >
                     Restore
                   </Button>
-                  <Button variant="ghost" onClick={() => setConfirming(null)} disabled={busy}>
+                  <Button variant="ghost" onClick={() => confirmRestore(null)} disabled={busy}>
                     Cancel
                   </Button>
-                </span>
+                </form>
               ) : (
-                <Button variant="ghost" onClick={() => setConfirming(f.name)} disabled={busy}>
+                <Button variant="ghost" onClick={() => confirmRestore(f.name)} disabled={busy}>
                   Restore
                 </Button>
               )}
@@ -238,7 +275,8 @@ function ChangePasswordSection({ minChars }: { minChars: number }) {
         />
         <div className="warning">
           <strong>There is still no recovery.</strong> Save the new password in your password
-          manager before you continue.
+          manager before you continue. Backups you have already made still need the old password, so
+          keep it too, or make a new backup after the change.
         </div>
         <div>
           <Button type="submit" disabled={!canSubmit} busy={busy} busyLabel="Re-encrypting…">

@@ -630,10 +630,18 @@ fn backup_folder(state: State<'_, AppState>) -> String {
 }
 
 /// Replace the database with the named backup. The app stays unlocked.
+/// `password` is the backup's own password, if it was made before a change.
 #[tauri::command]
-async fn restore_backup(state: State<'_, AppState>, name: String) -> CmdResult<()> {
+async fn restore_backup(
+    state: State<'_, AppState>,
+    name: String,
+    password: Option<String>,
+) -> CmdResult<()> {
     let dir = state.data_dir.clone();
-    with_vault(&state.vault, move |v| backup::restore(v, &dir, &name)).await
+    with_vault(&state.vault, move |v| {
+        backup::restore(v, &dir, &name, password.as_deref())
+    })
+    .await
 }
 
 /// Where pre-rename data is still on disk, until the user dismisses the notice.
@@ -1250,7 +1258,7 @@ mod tests {
             with_vault(&vault, {
                 let data_dir = data_dir.clone();
                 let name = file.name.clone();
-                move |v| backup::restore(v, &data_dir, &name)
+                move |v| backup::restore(v, &data_dir, &name, None)
             })
             .await
             .unwrap();
@@ -1416,7 +1424,7 @@ mod tests {
             guard(&vault).lock();
             let e = with_vault(&vault, {
                 let data_dir = data_dir.clone();
-                move |v| backup::restore(v, &data_dir, &file.name)
+                move |v| backup::restore(v, &data_dir, &file.name, None)
             })
             .await
             .unwrap_err();
@@ -1464,7 +1472,7 @@ mod tests {
                 let mut v = guard(&second.vault);
                 v.unlock(PW).unwrap();
                 backed_up = backup::backup_now(&mut v, &second.data_dir).is_ok();
-                restored = backup::restore(&mut v, &second.data_dir, &older.name).is_ok();
+                restored = backup::restore(&mut v, &second.data_dir, &older.name, None).is_ok();
             })
             .unwrap();
 

@@ -173,9 +173,32 @@ describe("SettingsPage: backup", () => {
     expect(screen.getByText("Replace all current data?")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Restore" }));
-    expect(restoreBackup).toHaveBeenCalledWith("MoneyPenny-20261121-093000.db");
+    expect(restoreBackup).toHaveBeenCalledWith("MoneyPenny-20261121-093000.db", null);
     expect(onDataReplaced).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Restored/)).toBeInTheDocument();
+  });
+
+  it("asks for the old password when a backup predates a password change", async () => {
+    const name = "MoneyPenny-20261121-093000.db";
+    listBackups.mockResolvedValue([backup(name)]);
+    restoreBackup.mockRejectedValue({ code: "wrong_password", message: "incorrect password" });
+    const { user, onDataReplaced } = setupBackup();
+    await screen.findByText(name);
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+
+    const field = await screen.findByLabelText("Password for this backup");
+    expect(screen.getByRole("button", { name: "Restore" })).toBeDisabled();
+    await user.type(field, "wrong one{Enter}");
+    expect(restoreBackup).toHaveBeenLastCalledWith(name, "wrong one");
+    expect(await screen.findByText("That password doesn't open this backup.")).toBeInTheDocument();
+    expect(onDataReplaced).not.toHaveBeenCalled();
+
+    restoreBackup.mockResolvedValue(undefined);
+    await user.type(field, "old password{Enter}");
+    expect(restoreBackup).toHaveBeenLastCalledWith(name, "old password");
+    expect(await screen.findByText(/Restored/)).toBeInTheDocument();
+    expect(onDataReplaced).toHaveBeenCalledTimes(1);
   });
 
   it("can cancel a restore", async () => {
