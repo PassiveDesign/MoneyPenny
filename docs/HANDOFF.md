@@ -6,6 +6,8 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## Current state
 
+- **v1.1.0 released 2026-12-28:** PRs #2 and #3 merged; Linux packages built by the Release workflow.
+
 - **Design language adopted (branch `design/bedrockui`, PR open):** MoneyPenny
   now looks like TwinKeep via **Bedrock UI** (repo
   `PassiveDesign/bedrockui`), vendored in `src/kit/`
