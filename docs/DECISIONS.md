@@ -7,6 +7,9 @@ Short, dated entries. Future sessions follow these without re-deciding.
 - **2026-11-20 — Platform: Linux.** Installers: AppImage, deb, rpm.
 - **2026-11-20 — No auto-updater.** Repo stays private; new versions are
   installed manually from draft GitHub Releases.
+  *Superseded 2026-12-29:* tags publish directly and a desktop-side job (not
+  part of the app) installs them. The app itself still makes no network calls
+  for updates.
 - **2026-11-20 — Local-first storage in SQLite** in the OS app-data dir.
   No cloud sync.
 - **2026-11-20 — Money as integer cents (`i64`)**, never floating point.

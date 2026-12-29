@@ -7,8 +7,8 @@ next unchecked task in `docs/ROADMAP.md`.
 
 A local-first personal finance desktop app for Linux, for a single
 user (the owner). Standalone installable program with its own native window —
-never a browser-served UI. Private repo; updates installed manually from draft
-GitHub Releases (no auto-updater).
+never a browser-served UI. Private repo; pushing a `v*` tag publishes a
+GitHub Release, which the owner's desktop installs by itself within a day.
 
 ## Stack
 
