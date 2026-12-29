@@ -1,6 +1,6 @@
-# Builds installers when a version tag (e.g. v0.1.0) is pushed, and attaches
-# them to a DRAFT GitHub Release. Download the installers from the release page
-# and install manually.
+# Builds installers when a version tag (e.g. v0.1.0) is pushed and publishes
+# them as a GitHub Release, which the owner's desktop installs by itself. A
+# manual run makes a draft.
 #
 # The repo is public, so this builds on a GitHub-hosted Linux runner, which
 # makes deb, AppImage and rpm.
@@ -51,6 +51,6 @@ jobs:
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v__VERSION__' }}
           releaseName: MoneyPenny v__VERSION__
-          releaseBody: Download the installer for your platform below and install manually.
-          releaseDraft: true
+          releaseBody: Installed automatically by the desktop's daily updater.
+          releaseDraft: ${{ github.ref_type != 'tag' }}
           prerelease: false
