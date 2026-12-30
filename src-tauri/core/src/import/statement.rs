@@ -1,4 +1,4 @@
-//! Default format CSV exports.
+//! CSV exports in the default format.
 //!
 //! Format (see `tests/fixtures/default_csv/README.md`): header
 //! `Date,Description,Debit,Credit,Balance`, dates MM/DD/YYYY, debit = money
@@ -123,8 +123,7 @@ fn is_card_timestamp(t: &str) -> bool {
 mod tests {
     use super::*;
 
-    const FIXTURE: &str =
-        include_str!("../../tests/fixtures/default_csv/synthetic_export.csv");
+    const FIXTURE: &str = include_str!("../../tests/fixtures/default_csv/synthetic_export.csv");
 
     fn d(s: &str) -> NaiveDate {
         NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
@@ -194,7 +193,7 @@ mod tests {
         assert!(msg(parse("").unwrap_err()).contains("empty"));
         assert!(
             msg(parse("Date,Amount,Description\n1/1/2026,5,x\n").unwrap_err())
-                .contains("Example Bank")
+                .contains("default-format")
         );
         let h = "Date,Description,Debit,Credit,Balance\n";
         assert!(msg(parse(&format!("{h},,,,\n")).unwrap_err()).contains("No transactions"));

@@ -72,5 +72,4 @@ Releases are built by GitHub Actions. To cut one:
 4. Download the installer for your platform from the release page and install
    it over the previous version.
 
-The repository is private, so updates are installed manually. There is no
-auto-updater.
+Updates are installed by hand. The app has no auto-updater.

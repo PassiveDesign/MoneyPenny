@@ -9,11 +9,11 @@
 //! file that words it differently (e.g. CSV then OFX), are flagged so the
 //! owner can decide.
 
-pub mod statement;
 pub mod generic;
 pub mod ofx;
 pub mod presets;
 pub mod qif;
+pub mod statement;
 
 use std::collections::{HashMap, HashSet};
 
@@ -358,8 +358,7 @@ mod tests {
     use crate::transactions::TransactionQuery;
     use tempfile::TempDir;
 
-    const FIXTURE: &str =
-        include_str!("../../tests/fixtures/default_csv/synthetic_export.csv");
+    const FIXTURE: &str = include_str!("../../tests/fixtures/default_csv/synthetic_export.csv");
 
     fn d(s: &str) -> NaiveDate {
         NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()

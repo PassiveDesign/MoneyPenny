@@ -95,7 +95,9 @@ async function upload(user: ReturnType<typeof userEvent.setup>, text = CSV, name
 
 beforeEach(() => {
   vi.resetAllMocks();
-  m.listAccounts.mockResolvedValue([acct(1, "Bills Offset"), acct(2, "Everyday Offset", "Example Bank")]);
+  localStorage.clear();
+  localStorage.setItem("import.lastAccount", "2");
+  m.listAccounts.mockResolvedValue([acct(1, "Bills Offset"), acct(2, "Everyday Offset")]);
   m.previewStatementImport.mockResolvedValue(preview());
   m.previewOfxImport.mockResolvedValue(preview());
   m.previewQifImport.mockResolvedValue(preview());
@@ -123,7 +125,7 @@ beforeEach(() => {
 });
 
 describe("ImportPage", () => {
-  it("defaults to the main account and previews the chosen file", async () => {
+  it("pre-selects the account last imported into and previews the chosen file", async () => {
     const { user } = renderPage();
     expect(await screen.findByLabelText("Import into")).toHaveValue("2");
     await upload(user);

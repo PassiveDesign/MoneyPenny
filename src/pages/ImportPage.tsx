@@ -56,7 +56,10 @@ function toImportRow({ status: _s, matched_transaction_id: _m, category_id: _c, 
   return row;
 }
 
-/** Default format's exact column order; anything else needs a mapping. */
+/** Where the account last imported into is remembered. */
+const LAST_ACCOUNT = "import.lastAccount";
+
+/** The default format's exact column order; anything else needs a mapping. */
 const DEFAULT_HEADERS = ["date", "description", "debit", "credit", "balance"];
 
 function isDefaultFormat(headers: string[]): boolean {
@@ -137,8 +140,9 @@ export function ImportPage({ onViewTransactions }: Props) {
       .listAccounts(false)
       .then((accts) => {
         setAccounts(accts);
-        const main = accts.find((a) => /example bank/i.test(a.institution ?? ""));
-        setAccountId((main ?? accts[0])?.id ?? null);
+        const last = Number(localStorage.getItem(LAST_ACCOUNT));
+        const account = accts.find((a) => a.id === last) ?? accts[0];
+        setAccountId(account?.id ?? null);
       })
       .catch((e) => setLoadError(errorMessage(e)));
   }, []);
@@ -373,6 +377,7 @@ export function ImportPage({ onViewTransactions }: Props) {
     setBusy(true);
     try {
       const r = await api.commitImport(preview.account_id, rows);
+      localStorage.setItem(LAST_ACCOUNT, String(preview.account_id));
       toast.success(
         `Imported ${r.imported} transaction${r.imported === 1 ? "" : "s"}` +
           (r.skipped ? ` (${r.skipped} already there).` : "."),
@@ -474,7 +479,7 @@ export function ImportPage({ onViewTransactions }: Props) {
   return (
     <div className="import-page">
       <p className="muted">
-        Export the account's transactions as CSV, OFX, QFX or QIF from your bank, then choose the file here. Default format exports are recognised automatically; for any other CSV, say which column holds what.
+        Export the account's transactions as CSV, OFX, QFX or QIF from your bank, then choose the file here. CSV files in the default format are recognised automatically; for any other CSV, say which column holds what.
         Nothing is saved until you press Import.
       </p>
 

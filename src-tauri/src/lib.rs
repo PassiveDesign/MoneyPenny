@@ -394,7 +394,7 @@ async fn set_category_archived(
     .await
 }
 
-/// Read a Default format CSV export (as text) and show what importing it
+/// Read a default-format CSV export (as text) and show what importing it
 /// into `account_id` would do. Writes nothing.
 #[tauri::command]
 async fn preview_statement_import(

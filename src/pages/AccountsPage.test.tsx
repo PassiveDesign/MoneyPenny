@@ -119,7 +119,7 @@ describe("AccountsPage", () => {
     const banking = await screen.findByRole("region", { name: /Banking/ });
     expect(within(banking).getByRole("heading")).toHaveTextContent("Banking$14,845.67");
     expect(within(banking).getByText("000-000 · 45678901")).toBeInTheDocument();
-    expect(within(banking).getByText("Default format · Offsets Home Loan")).toBeInTheDocument();
+    expect(within(banking).getByText("Example Bank · Offsets Home Loan")).toBeInTheDocument();
     // Loan shows its offsets and what interest is charged on.
     expect(screen.getByText("2 offsets · Net owed $435,154.33")).toBeInTheDocument();
     const credit = screen.getByRole("region", { name: /Credit & loans/ });

@@ -5,7 +5,7 @@ Short, dated entries. Future sessions follow these without re-deciding.
 - **2026-11-20 — Stack: Tauri 2 + Rust + React/TypeScript.** Standalone
   installable app with its own native window; no browser UI.
 - **2026-11-20 — Platform: Linux.** Installers: AppImage, deb, rpm.
-- **2026-11-20 — No auto-updater.** Repo stays private; new versions are
+- **2026-11-20 — No auto-updater.** New versions are
   installed manually from draft GitHub Releases.
   *Superseded 2026-12-29:* tags publish directly and a desktop-side job (not
   part of the app) installs them. The app itself still makes no network calls
@@ -19,7 +19,7 @@ Short, dated entries. Future sessions follow these without re-deciding.
   SQLCipher.** The key is derived from the password. There is no recovery: a
   forgotten password means the data is unreadable (backups are encrypted too).
   Built into the DB layer from the start (M0), not bolted on later.
-- **2026-11-20 — Import target: Default format** (the default format). CSV export is the primary path. Personal
+- **2026-11-20 — Import target: the default CSV format.** CSV export is the primary path. Personal
   online-banking exports are limited to a recent window (~3 months / 500
   transactions reported), so the owner should import regularly and duplicate
   detection must handle overlapping files.
@@ -113,8 +113,8 @@ Short, dated entries. Future sessions follow these without re-deciding.
   unique per group (groups globally), case-insensitive. Transfers are not
   categorised. `transactions.category_id` added (nullable FK, RESTRICT).
 - **2026-11-21 — Import before category assignment.** The owner supplied
-  the Default format CSV format, so M4's importer comes next (it saves
-  the most typing); M3 assignment/rules follow. default-format dates are MM/DD/YYYY;
+  the default CSV format, so M4's importer comes next (it saves
+  the most typing); M3 assignment/rules follow. Default-format dates are MM/DD/YYYY;
   the importer parses that format explicitly, never guesses day/month order.
 - **2026-11-21 — Import de-duplication by key, not fuzzy matching.**
   `import_key` = `date|cents|lowercased description|n` where n numbers
@@ -183,7 +183,7 @@ Short, dated entries. Future sessions follow these without re-deciding.
 
 - **2026-11-21 — CSV export.** The Transactions page exports what the current filters match (all of it, not just the visible page) to `<app data>/exports/transactions-YYYYMMDD-HHMMSS.csv`, beside the database's `backups` folder. Columns: Date, Account, Payee, Description, Category, Amount, Transfer. Dates are ISO (`2026-11-20`); amounts are signed plain decimals (`-7.99` for money out, no currency symbol or thousands separators); fields containing a comma, quote or newline are quoted with doubled quotes. Rows are oldest first so the file reads like a statement. Exports are not encrypted — they are plain text, so they are the owner's to store or delete.
 
-- **2026-11-21 — Generic CSV import by column mapping.** Default format keeps
+- **2026-11-21 — Generic CSV import by column mapping.** The default format keeps
   its own parser because its format is fixed. Every other bank's CSV goes
   through a mapping: the owner names the date, description, and either one
   signed amount column or a debit/credit pair; payee and balance are optional.
@@ -191,7 +191,7 @@ Short, dated entries. Future sessions follow these without re-deciding.
   a mapping survives the bank reordering extra columns. Dates are parsed with
   an explicit format (`mdy`, `dmy`, `ymd`) — never guessed from the data, so a
   day/month mix-up can't silently corrupt history. A file whose header row is
-  exactly Default format's `Date,Description,Debit,Credit,Balance` still
+  exactly the default format's `Date,Description,Debit,Credit,Balance` still
   uses the dedicated parser. Mappings are saved as named presets (migration
   0010, `import_presets`, mapping as JSON, names unique case-insensitively);
   saving an existing name replaces it. The importer picks by header row, not
@@ -218,7 +218,7 @@ Short, dated entries. Future sessions follow these without re-deciding.
   for generic CSV; a wrong guess would silently corrupt history. QIF split
   lines are ignored because the record's total amount is what the bank moved.
   Importer choice is by content, not file extension: OFX/QFX by `OFXHEADER`/
-  `<OFX>`, QIF by a `!Type:` header, Default format by its exact column
+  `<OFX>`, QIF by a `!Type:` header, the default format by its exact column
   row, everything else by column mapping.
 
 - **2026-11-22 — Auto-lock after 15 minutes idle.** The vault locks itself

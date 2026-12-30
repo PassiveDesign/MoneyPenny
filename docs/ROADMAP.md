@@ -48,7 +48,7 @@ Feature scope is a first draft — edit freely.
 
 ## M4.5 — Release
 
-- [x] Cut `v0.4.0` (categories schema, Default format import); owner imports a real export; verify v4 → v6 upgrade
+- [x] Cut `v0.4.0` (categories schema, default CSV import); owner imports a real export; verify v4 → v6 upgrade
 
 ## M3 — Categories & rules
 
@@ -57,10 +57,10 @@ Feature scope is a first draft — edit freely.
 - [x] Assign/bulk-assign categories in the transactions table
 - [x] Auto-categorisation rules (payee/description contains, optional in/out → category; applied on import and on demand)
 
-## M4 — Import (Default format first)
+## M4 — Import (default CSV format first)
 
-- [x] Get a Default format CSV header row + date/amount format from the owner (no real transactions) and write synthetic fixtures — see `src-tauri/core/tests/fixtures/default_csv/README.md`
-- [x] Default format CSV importer: parse + preview + commit (core + commands)
+- [x] Get a default-format CSV header row + date/amount format from the owner (no real transactions) and write synthetic fixtures — see `src-tauri/core/tests/fixtures/default_csv/README.md`
+- [x] Default-format CSV importer: parse + preview + commit (core + commands)
 - [x] Import screen: choose file and account, preview with statuses, Import
 - [x] Duplicate detection on import (import key = date + amount + description + occurrence; flags hand-entered look-alikes)
 - [x] Generic CSV import with column mapping, saved as reusable presets

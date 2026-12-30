@@ -2252,6 +2252,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "moneypenny"
+version = "1.1.1"
+dependencies = [
+ "moneypenny-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-opener",
+ "tempfile",
+]
+
+[[package]]
+name = "moneypenny-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "csv",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "muda"
 version = "0.20.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2796,32 +2822,6 @@ dependencies = [
  "quick-xml",
  "serde",
  "time",
-]
-
-[[package]]
-name = "moneypenny"
-version = "1.1.0"
-dependencies = [
- "moneypenny-core",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tauri-plugin-opener",
- "tempfile",
-]
-
-[[package]]
-name = "moneypenny-core"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "csv",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
 ]
 
 [[package]]

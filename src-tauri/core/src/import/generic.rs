@@ -1,6 +1,6 @@
 //! Generic CSV imports: the owner maps the file's columns to MoneyPenny's fields.
 //!
-//! Default format gets its own parser ([`super::statement`]); this module covers
+//! The default format gets its own parser ([`super::statement`]); this module covers
 //! every other bank by letting the owner say which column is which. A mapping
 //! is saved as a preset so the same bank only has to be mapped once.
 

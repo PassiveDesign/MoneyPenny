@@ -72,7 +72,7 @@ Rewritten at the end of every session. Read after AGENTS.md.
   XML) with one tolerant scanner; `import::qif` reads QIF with an explicit
   date format. Commands `preview_ofx_import` and `preview_qif_import`.
   `ImportPage` picks the importer by content: OFX/QFX, then QIF (which asks
-  for the date format first), then Default format's header row, then column
+  for the date format first), then the default format's header row, then column
   mapping. Tests: 163 core, 21 shell, 167 UI.
 
 - **Valuations for valued accounts (M5b).** Migration 0011 adds `valuations`
@@ -91,7 +91,7 @@ Rewritten at the end of every session. Read after AGENTS.md.
   `import::presets` (list/save/delete, migration 0010); commands `import_shape`,
   `preview_generic_import`, `list_import_presets`, `save_import_preset`,
   `delete_import_preset`. `ImportPage` picks the importer from the header row:
-  Default format's exact columns use the existing parser, anything else
+  The default format's exact columns use the existing parser, anything else
   opens a "Map the columns" form (with date format, amount vs debit/credit,
   optional payee/balance) that can be saved as a named preset. 143 core,
   20 shell, 161 UI tests.
@@ -125,7 +125,7 @@ Rewritten at the end of every session. Read after AGENTS.md.
 
 ## Open questions for the owner
 
-- Default format CSV format: need the header row and one example of the
+- Default CSV format: need the header row and one example of the
   date/amount format (made-up values are fine) before the M4 importer.
 - Does the export menu also offer OFX/QFX/QIF?
 
